@@ -16,7 +16,7 @@ use Ruvelo\Device\BotCategory;
  * "Googlebot", not the whole User-Agent.
  *
  * Sources: each operator's published User-Agent documentation, checked
- * October 2026. Some "bots" are robots.txt tokens only and never appear in a
+ * October 2026 and again in December 2026. Some "bots" are robots.txt tokens only and never appear in a
  * User-Agent (Google-Extended, Applebot-Extended): they are listed so that a
  * request spoofing them is still recognised, but expect no real traffic.
  */
@@ -71,17 +71,28 @@ final class Bots
             ['meta-externalfetcher', 'Meta-ExternalFetcher', BotCategory::AiAssistant],
             ['Gemini-Deep-Research', 'Gemini-Deep-Research', BotCategory::AiAssistant],
             ['Google-NotebookLM', 'Google-NotebookLM', BotCategory::AiAssistant],
+            ['Google-GeminiNotebook', 'Google-GeminiNotebook', BotCategory::AiAssistant],
+            ['Amzn-User', 'Amzn-User', BotCategory::AiAssistant],
+
+            // Hosted browsers an AI agent drives for a person. They send a real
+            // browser's User-Agent with the agent's token added.
+            ['Claude-Agent', 'Claude-Agent', BotCategory::AiAssistant],
+            ['Google-Agent', 'Google-Agent', BotCategory::AiAssistant],
 
             // AI search indexers.
             ['OAI-SearchBot', 'OAI-SearchBot', BotCategory::AiSearch],
             ['Claude-SearchBot', 'Claude-SearchBot', BotCategory::AiSearch],
             ['PerplexityBot', 'PerplexityBot', BotCategory::AiSearch],
+            ['Amzn-SearchBot', 'Amzn-SearchBot', BotCategory::AiSearch],
+            ['meta-webindexer', 'Meta-WebIndexer', BotCategory::AiSearch],
+            ['MistralAI-Index', 'MistralAI-Index', BotCategory::AiSearch],
             ['YouBot', 'YouBot', BotCategory::AiSearch],
             ['PhindBot', 'PhindBot', BotCategory::AiSearch],
             ['Andibot', 'Andibot', BotCategory::AiSearch],
 
             // AI training crawlers.
             ['GPTBot', 'GPTBot', BotCategory::AiCrawler],
+            ['MistralAI-Training', 'MistralAI-Training', BotCategory::AiCrawler],
             ['ClaudeBot', 'ClaudeBot', BotCategory::AiCrawler],
             ['Claude-Web', 'Claude-Web', BotCategory::AiCrawler],
             ['anthropic-ai', 'anthropic-ai', BotCategory::AiCrawler],
@@ -116,6 +127,9 @@ final class Bots
             ['GoogleOther', 'GoogleOther', BotCategory::Search],
             ['Storebot-Google', 'Storebot-Google', BotCategory::Search],
             ['AdsBot-Google(?:-Mobile)?', 'AdsBot-Google', BotCategory::Search],
+            // Ad landing-page checks, filed with AdsBot-Google.
+            ['OAI-AdsBot', 'OAI-AdsBot', BotCategory::Search],
+            ['meta-externalads', 'Meta-ExternalAds', BotCategory::Search],
             ['Mediapartners-Google', 'Mediapartners-Google', BotCategory::Search],
             ['APIs-Google', 'APIs-Google', BotCategory::Search],
             ['Google-Read-Aloud', 'Google-Read-Aloud', BotCategory::Tool],
