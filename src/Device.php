@@ -46,6 +46,16 @@ final readonly class Device implements Arrayable, JsonSerializable
     }
 
     /**
+     * The bot behind a request (the current one when none is given), with
+     * verification: Device::bot()->isVerified() is true, false, or null when
+     * it can't be told.
+     */
+    public static function bot(?Request $request = null): Bots\Bot
+    {
+        return Bots\Bot::fromRequest($request);
+    }
+
+    /**
      * Parse any User-Agent string, optionally with request headers
      * (Sec-CH-UA-*, Accept-Language...) in any common shape.
      *

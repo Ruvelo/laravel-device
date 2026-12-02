@@ -32,6 +32,8 @@ $device->languages;                         // ['fr-be', 'fr', 'en'] from Accept
 - `$device->isDesktop()` is false for TVs, consoles, bots and unknown devices; check `$device->type` when that matters.
 - `$device->mightBeIpad` is true for Safari on a "Mac": iPads ask for desktop sites with a Mac User-Agent. Put `@detectIpad` in the layout's `<head>` so later requests from iPads are recognised (it sets the `device_ipad` cookie, which the package excludes from cookie encryption).
 - To block or allow AI crawlers, branch on `$device->botCategory` (training crawlers are `BotCategory::AiCrawler`; fetches made for a person are `BotCategory::AiAssistant`), not on the bot's name.
+- To block, allow or throttle bots site-wide, configure `device.ai` (policies per category or bot name) and use the `device.ai` middleware; generate the matching robots.txt with `php artisan device:robots`. Don't write your own User-Agent blocklist.
+- A User-Agent is only a claim. To trust a crawler, use `Device::bot()->isVerified()` (or `$request->bot()`): true when the IP is in the operator's published ranges, false for an impostor, null when it can't be told. It needs `php artisan device:sync-bot-ranges`, scheduled weekly.
 
 ### Blade
 
