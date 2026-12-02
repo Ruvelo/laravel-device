@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
 ### Added
 
 - AI bots published by their operators since 1.0.0: Claude-Agent and Google-Agent (browsers an AI agent drives for a person), Google-GeminiNotebook (NotebookLM's new name), Amzn-SearchBot and Amzn-User, Meta-WebIndexer, MistralAI-Index and MistralAI-Training, as AI search, assistant or crawler.
@@ -55,5 +57,6 @@ First release.
 - `InvalidDeviceType` and `UnknownMethod` exceptions, both implementing `DeviceException`.
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 
-[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Ruvelo/laravel-device/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Ruvelo/laravel-device/releases/tag/v1.0.0
