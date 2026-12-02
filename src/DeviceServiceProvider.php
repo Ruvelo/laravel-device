@@ -39,6 +39,9 @@ final class DeviceServiceProvider extends ServiceProvider
         if (! $this->app->bound('agent')) {
             $this->app->alias(Agent::class, 'agent');
         }
+
+        // Bot verification and AI crawler rules (device.bots, device.ai).
+        $this->app->register(Bots\BotsServiceProvider::class);
     }
 
     public function boot(): void

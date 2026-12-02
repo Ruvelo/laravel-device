@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format follows
 - AI bots published by their operators since 1.0.0: Claude-Agent and Google-Agent (browsers an AI agent drives for a person), Google-GeminiNotebook (NotebookLM's new name), Amzn-SearchBot and Amzn-User, Meta-WebIndexer, MistralAI-Index and MistralAI-Training, as AI search, assistant or crawler.
 - OAI-AdsBot and Meta-ExternalAds, filed under `Search` with AdsBot-Google.
 - Tests on PHP 8.5, and a weekly CI run.
+- Bot verification: `Device::bot()` and `$request->bot()` return a `Bots\Bot` whose `isVerified()` is true, false (an impostor) or null (no published method, or ranges not synced), with details in `verification()`. Checks the IP ranges Google, Microsoft (Bingbot), OpenAI, Anthropic, Apple, Perplexity, DuckDuckGo, Common Crawl, Amazon and Mistral AI publish, IPv4 and IPv6, and, when `bots.verification.dns` is on, reverse + forward DNS (Google, Bing, Apple, Common Crawl, Yandex), cached. No network call during a request unless DNS is on.
+- `php artisan device:sync-bot-ranges` downloads those ranges into `storage/app/device-bot-ranges.php`; schedule it weekly. A failed download keeps the previous ranges.
+- AI crawler rules: the `device.ai` middleware (`Http\Middleware\ApplyAiRules`) allows, blocks (403) or throttles (429, per bot) bots by category (`ai-crawler`, `ai-search`, `ai-assistant`, `search`, `others`...) or name, and with `ai.only_verified` blocks bots that fail verification. Everything is allowed by default.
+- `php artisan device:robots` prints or writes `robots.txt` rules from the same config, with the tokens operators document (Google-Extended, Applebot-Extended, bingbot...), and `--llms` an `llms.txt` stub. `ai.routes` serves both.
+- `Ruvelo\Device\Testing\FakeDns` for tests, and the `Bots\DnsResolver` interface to swap the resolver.
+- `bots` and `ai` config keys, documented in the published config.
 
 ### Changed
 
