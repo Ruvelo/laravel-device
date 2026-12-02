@@ -42,6 +42,9 @@ final class DeviceServiceProvider extends ServiceProvider
 
         // Bot verification and AI crawler rules (device.bots, device.ai).
         $this->app->register(Bots\BotsServiceProvider::class);
+
+        // Client Hints sending, Insights and bot list updates: see that provider.
+        $this->app->register(ExtrasServiceProvider::class);
     }
 
     public function boot(): void

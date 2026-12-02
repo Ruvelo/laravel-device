@@ -34,10 +34,8 @@ final class Bots
             return null;
         }
 
-        foreach (self::rules() as [$pattern, $name, $category]) {
-            if (preg_match('~'.$pattern.'~i', $userAgent, $match)) {
-                return ['name' => $name, 'category' => $category, 'token' => $match[0]];
-            }
+        if (($known = BotList::active()->match($userAgent)) !== null) {
+            return $known;
         }
 
         // Anything that calls itself a bot, crawler or spider, or links to its own docs.
@@ -57,9 +55,24 @@ final class Bots
     }
 
     /**
+     * The rules in use: a list downloaded with `php artisan device:update`
+     * when it's newer than the built-in one, the built-in list otherwise.
+     *
      * @return list<array{0: string, 1: string, 2: BotCategory}>
      */
     public static function rules(): array
+    {
+        return BotList::active()->rules;
+    }
+
+    /**
+     * The list shipped with this release. After changing it, bump
+     * BotList::BUILT_IN_VERSION and run `composer bots` to export it to
+     * resources/bots.json, the file `device:update` downloads.
+     *
+     * @return list<array{0: string, 1: string, 2: BotCategory}>
+     */
+    public static function builtInRules(): array
     {
         return self::$rules ??= [
             // AI assistants fetching a page because a person asked.

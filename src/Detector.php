@@ -6,6 +6,7 @@ namespace Ruvelo\Device;
 
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Request;
+use Ruvelo\Device\Detection\BotList;
 use Ruvelo\Device\Detection\ClientHints;
 use Ruvelo\Device\Detection\Headers;
 use Ruvelo\Device\Detection\Parser;
@@ -86,7 +87,8 @@ final class Detector
             }
         }
 
-        $key = 'device:'.self::RULES_VERSION.':'.hash('xxh128', serialize($relevant));
+        // The bot list's version too: `device:update` can change it between releases.
+        $key = 'device:'.self::RULES_VERSION.':'.BotList::active()->version.':'.hash('xxh128', serialize($relevant));
 
         $device = $this->memory[$key] ?? null;
 

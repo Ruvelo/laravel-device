@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device\Tests\Feature;
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use Ruvelo\Device\BotCategory;
 use Ruvelo\Device\Bots\AiPolicy;
@@ -209,10 +210,12 @@ final class AiRulesTest extends TestCase
         config()->set('app.name', 'Acme');
         config()->set('app.url', 'https://acme.test');
 
-        $this->artisan('device:robots', ['--llms' => true])
-            ->expectsOutputToContain('# Acme')
-            ->expectsOutputToContain('- [Home](https://acme.test/)')
-            ->assertSuccessful();
+        // One write holds both lines; before Laravel 12.x's later releases each
+        // expectsOutputToContain() used up a whole write, so read the output instead.
+        $this->assertSame(0, Artisan::call('device:robots', ['--llms' => true]));
+        $output = Artisan::output();
+        $this->assertStringContainsString('# Acme', $output);
+        $this->assertStringContainsString('- [Home](https://acme.test/)', $output);
 
         $llms = RobotsTxt::llms([
             'title' => 'Acme docs',

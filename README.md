@@ -6,6 +6,7 @@
   <a href="https://ruvelo.github.io/laravel-device/"><strong>Live demo</strong></a> &nbsp;&nbsp;&nbsp;
   <a href="#configuration"><strong>Configuration</strong></a> &nbsp;&nbsp;&nbsp;
   <a href="#verifying-bots"><strong>Bot verification</strong></a> &nbsp;&nbsp;&nbsp;
+  <a href="#insights-whats-visiting"><strong>Insights</strong></a> &nbsp;&nbsp;&nbsp;
   <a href="#for-developers"><strong>Developer guide</strong></a> &nbsp;&nbsp;&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
 </p>
@@ -20,7 +21,7 @@
 
 # Laravel Device
 
-**Know who's on the other end.** Phones, tablets, TVs, consoles and watches; browsers, operating systems and engines; search engines, link previews and AI crawlers. It reads User-Agent Client Hints, so Windows 11, Brave and real Android models show up as they are.
+**Know who's on the other end.** Phones, tablets, TVs, consoles and watches; browsers, operating systems and engines; search engines, link previews and AI crawlers. It reads User-Agent Client Hints, so Windows 11, Brave and real Android models show up as they are. Optionally, it counts what visits your site each day (people, search engines, AI crawlers) without storing anything personal, and keeps its bot list current between releases.
 
 It also checks that a bot is who it says it is, against the IP ranges and DNS names its operator publishes, and lets you allow, block or throttle AI crawlers by category, with a matching `robots.txt`.
 
@@ -80,9 +81,11 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 - **Engines**: Blink, WebKit, Gecko, EdgeHTML, Trident, Presto.
 - **Maker and model** for Android phones and tablets, iPhones, iPads, Macs, TVs and consoles, when the User-Agent or Client Hints give it away.
 - **Bots, sorted by what they're for**: search engines, AI training crawlers, AI search, AI assistants fetching for a person, link previews, SEO tools, monitors, feed readers, archivers and HTTP clients. GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Bytespider, CCBot, Meta-ExternalAgent and friends included.
+- **User-Agent Client Hints**: `Sec-CH-UA`, `-Mobile`, `-Platform`, `-Platform-Version`, `-Model`, `-Full-Version-List`, `-Form-Factors`, `-Arch` and `-Bitness`, used when present, plus a middleware (or one config switch) that asks browsers for them.
 - **Bot verification**: `Device::bot()->isVerified()` checks Googlebot, Bingbot, GPTBot, ClaudeBot, Applebot, PerplexityBot, CCBot, Amazonbot and others against the IP ranges their operators publish (synced weekly by a command), and optionally by reverse and forward DNS. No network call during a request unless you turn DNS on.
 - **AI crawler rules**: allow, block (403) or throttle (429) training crawlers, AI search, AI assistants and search engines by category or by name, and block bots that fail verification, with the `device.ai` middleware. `php artisan device:robots` writes the matching `robots.txt` (with the tokens operators document, such as Google-Extended) and an `llms.txt` stub.
-- **User-Agent Client Hints**: `Sec-CH-UA`, `-Mobile`, `-Platform`, `-Platform-Version`, `-Model`, `-Full-Version-List` and `-Form-Factors`, used when present, plus a middleware that asks browsers for them.
+- **Insights: what's visiting** (opt-in): daily counts of humans and each kind of bot, in your cache or one small table, with `php artisan device:report`, a [Laravel Pulse](https://pulse.laravel.com) card and a [Filament](https://filamentphp.com) widget. No IP addresses, User-Agents or URLs are kept.
+- **Bot list updates between releases**: `php artisan device:update` downloads the latest list from this repository, checks its SHA-256 checksum and contents, and uses it only while it's newer than the one built in. Never runs unless you run or schedule it.
 - **iPads that pretend to be Macs**: recognised when the browser gives it away, and flagged as "might be an iPad" when it doesn't. An optional one-line script settles it.
 - **Blade directives**: `@mobile`, `@phone`, `@tablet`, `@desktop`, `@bot`, `@device('tv', 'console')`, each with its `@else` and `@unless` forms.
 - **Fast**: about 50 µs to parse a new User-Agent, and each answer is remembered for the rest of the process (or in your cache store, if you like).
@@ -98,22 +101,34 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 
 Bot verification needs no extension: `device:sync-bot-ranges` needs outbound HTTPS to the operators' sites, and the optional DNS checks use PHP's own resolver.
 
+Optional, only for the [Insights dashboards](#integrations-pulse-and-filament): Laravel Pulse 1.4+ and Filament 4.14+ or 5 (`filament/widgets`). Neither is required; the classes that use them are only loaded when you do.
+
 ## Installation
 
 ```
 composer require ruvelo/laravel-device
 ```
 
-That's all for device detection: the package registers itself. Two optional steps for the bot features:
+That's all device detection needs: the package registers itself. Everything else is optional and off until you turn it on.
 
 ```php
-// routes/console.php: refresh the bot operators' IP ranges, for Device::bot()->isVerified()
+// routes/console.php
 use Illuminate\Support\Facades\Schedule;
 
+// Refresh the bot operators' IP ranges, for Device::bot()->isVerified() (and verified/unverified counts in Insights)
 Schedule::command('device:sync-bot-ranges')->weekly();
+
+// If you want it: pick up new bots between package releases (it never runs on its own)
+Schedule::command('device:update')->daily();
 ```
 
-Run `php artisan device:sync-bot-ranges` once now, so verification works before the first scheduled run. Then, if you want AI crawler rules, add the [`device.ai` middleware](#ai-crawler-rules) and publish the config to set them.
+Run `php artisan device:sync-bot-ranges` once now, so verification works before the first scheduled run. Then, as you need them:
+
+- **AI crawler rules**: add the [`device.ai` middleware](#ai-crawler-rules) and publish the config to set them.
+- **Insights**: set `DEVICE_INSIGHTS=true` in `.env` to [count what visits your site](#insights-whats-visiting). With `DEVICE_INSIGHTS_DRIVER=database`, publish and run the migration for its table: `php artisan vendor:publish --tag=device-migrations && php artisan migrate`.
+- **Client Hints**: set `DEVICE_CLIENT_HINTS_SEND=true` to ask Chromium browsers for the [detailed hints](#client-hints) on every web page.
+
+Coming from 1.0? See [Upgrading](#upgrading).
 
 ## Moving from jenssegers/agent
 
@@ -169,8 +184,21 @@ php artisan vendor:publish --tag=device-config
 | Key | Default | |
 |---|---|---|
 | `client_hints.read` | `true` (`DEVICE_CLIENT_HINTS`) | Use `Sec-CH-UA-*` headers when the browser sends them |
-| `client_hints.request` | platform version, model, full version list, form factors | What the `device.hints` middleware asks for |
+| `client_hints.send` | `false` (`DEVICE_CLIENT_HINTS_SEND`) | Append the `device.hints` middleware to the `web` group, so every page asks for the hints in `request` |
+| `client_hints.request` | platform version, model, full version list, form factors | What the `device.hints` middleware asks for. Add `Sec-CH-UA-Arch` and `Sec-CH-UA-Bitness` for `$device->architecture` and `bitness` |
 | `client_hints.critical` | `[]` | Hints to also send as `Critical-CH`: the browser retries the first request with them |
+| `insights.enabled` | `false` (`DEVICE_INSIGHTS`) | Count visits per day by category. See [Insights](#insights-whats-visiting) |
+| `insights.middleware_groups` | `['web']` | Groups the `device.insights` middleware is appended to when enabled; `[]` to add it to routes yourself |
+| `insights.driver` | `cache` (`DEVICE_INSIGHTS_DRIVER`) | `cache` (one counter per day and bucket) or `database` (one small table; publish the migration) |
+| `insights.cache_store` | `null` (`DEVICE_INSIGHTS_CACHE_STORE`) | Cache store for the counters; the default store when null |
+| `insights.connection` | `null` (`DEVICE_INSIGHTS_DB_CONNECTION`) | Database connection for the `database` driver; the default when null |
+| `insights.table` | `device_insights` | Table for the `database` driver |
+| `insights.sample_rate` | `1.0` (`DEVICE_INSIGHTS_SAMPLE_RATE`) | Share of requests counted. At `0.1`, one request in ten is counted, ten times over |
+| `insights.keep_days` | `90` | Counters older than this expire (cache) or are deleted now and then (database) |
+| `insights.verify_bots` | `true` | Split bot counts into verified and unverified with [bot verification](#verifying-bots), once ranges are synced or DNS is on |
+| `bot_list.path` | `storage/app/device/bots.json` (`DEVICE_BOT_LIST_PATH`) | Where `device:update` stores the downloaded list; `null` ignores downloaded lists |
+| `bot_list.url` | this repository's `resources/bots.json` on `main` (`DEVICE_BOT_LIST_URL`) | Where `device:update` downloads from (https only; the checksum is read from the same URL plus `.sha256`) |
+| `bot_list.timeout` | `10` | Seconds before a download gives up |
 | `cache.store` | `null` (`DEVICE_CACHE_STORE`) | A cache store to share answers between requests; memory only when null |
 | `cache.ttl` | one week | How long cached answers live |
 | `ipad_cookie` | `device_ipad` | The cookie `@detectIpad` sets; `null` turns it off |
@@ -192,7 +220,7 @@ php artisan vendor:publish --tag=device-config
 | `ai.robots.sitemap` | `null` | A sitemap URL (or a list) to add to it |
 | `ai.llms.title`, `ai.llms.description`, `ai.llms.sections` | app name, none, a link to the home page | The generated llms.txt |
 
-If you published the config before this release, the new keys still apply with their defaults: Laravel merges the package's config under yours. Publish again (or copy the `bots` and `ai` blocks) to change them.
+If you published the config before this release, the new top-level keys still apply with their defaults: Laravel merges the package's config under yours. Publish again (or copy the `bots`, `ai`, `insights` and `bot_list` blocks, and `send` into `client_hints`) to change them.
 
 ## Client Hints
 
@@ -207,7 +235,29 @@ Three of them arrive on every HTTPS request, and the package uses them as soon a
 })
 ```
 
-or per route with `->middleware('device.hints')`. It sends `Accept-CH`, and browsers include the hints from the next request on: Windows 10 vs 11, the macOS and Android version, the phone model, the full browser version and the form factor. Pass hints to the alias to pick your own: `device.hints:Sec-CH-UA-Model`.
+or per route with `->middleware('device.hints')`, or set `DEVICE_CLIENT_HINTS_SEND=true` to have the package append it to the `web` group for you. It's off by default. It sends `Accept-CH`, and browsers include the hints from the next request on: Windows 10 vs 11, the macOS and Android version, the phone model, the full browser version and the form factor. Pass hints to the alias to pick your own: `device.hints:Sec-CH-UA-Model`.
+
+For a response built outside the middleware stack, add the headers yourself:
+
+```php
+use Ruvelo\Device\Http\Middleware\RequestClientHints;
+
+return RequestClientHints::apply(response()->view('home'), ['Sec-CH-UA-Model', 'Sec-CH-UA-Platform-Version']);
+```
+
+What each hint changes:
+
+| Hint | Sent | Gives you |
+|---|---|---|
+| `Sec-CH-UA` | always | The real brand (Brave, Opera, Edge) and major version |
+| `Sec-CH-UA-Mobile`, `-Platform` | always | Phone or tablet on Android; the operating system |
+| `Sec-CH-UA-Platform-Version` | when asked | Windows 11 (`13.0.0` and above) vs 10 (`1.0.0` to `10.0.0`), as [Microsoft documents](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11); the real macOS and Android versions |
+| `Sec-CH-UA-Model` | when asked | The Android model ("Pixel 3 XL") and maker, instead of the reduced "K" |
+| `Sec-CH-UA-Full-Version-List` | when asked | The full browser version ("141.0.7390.66") instead of "141.0.0.0" |
+| `Sec-CH-UA-Form-Factors` | when asked | Tablet, phone or watch |
+| `Sec-CH-UA-Arch`, `-Bitness` | when asked | `$device->architecture` ("x86", "arm") and `$device->bitness` ("64") |
+
+`$device->usedClientHints` tells you whether hints changed the answer.
 
 Good to know:
 
@@ -249,6 +299,20 @@ $device->isAiBot();      // true for AiCrawler, AiSearch and AiAssistant
 | `Other` | anything else that calls itself a bot, crawler or spider |
 
 A User-Agent is only a claim: anyone can send "Googlebot". If you grant crawlers anything, [verify them](#verifying-bots). Google-Extended and Applebot-Extended are robots.txt names; their owners crawl as Googlebot and Applebot, so expect them only from impostors.
+
+### Keeping the bot list current
+
+New AI crawlers appear every month. Between package releases, `php artisan device:update` fetches the list published in this repository ([`resources/bots.json`](resources/bots.json)) and stores it in `storage/app/device/bots.json`:
+
+```
+php artisan device:update            # download, check and store, if newer
+php artisan device:update --status   # which list is in use
+php artisan device:update --reset    # delete the download, back to the built-in list
+```
+
+Before anything is stored, the download must match its published SHA-256 checksum (`bots.json.sha256`), be in a format this version reads, have only patterns that compile, and still file Googlebot, GPTBot and ChatGPT-User correctly while leaving Chrome, Safari and Samsung Internet alone. Anything wrong leaves the current list in place and the command exits non-zero. A stored list is used only while it's newer than the one built into the package, so `composer update` always wins, and a missing or damaged file falls back to the built-in list silently.
+
+It never runs by itself: [schedule it](#installation) if you want it. Under Octane or a queue worker, restart the workers after an update; they read the list once.
 
 ## Verifying bots
 
@@ -365,6 +429,94 @@ Bots are named by the robots.txt token their operator documents, which isn't alw
 
 Set `ai.routes` to `true` to serve both files from the config instead, always in sync with it. Delete `public/robots.txt` then: the web server answers before Laravel does. The llms.txt stub ([llmstxt.org](https://llmstxt.org)) takes its title, summary and links from `ai.llms`.
 
+## Insights: what's visiting
+
+How much of your traffic is people, and how much is search engines, AI crawlers or HTTP scripts? Turn on Insights and the package counts every web request into a daily bucket:
+
+```
+DEVICE_INSIGHTS=true
+```
+
+| Bucket | Counts |
+|---|---|
+| `human` | Browsers that aren't bots |
+| `bot:search`, `bot:ai-crawler`, `bot:ai-search`, `bot:ai-assistant`, `bot:social`, `bot:seo`, `bot:monitoring`, `bot:feed`, `bot:archiver`, `bot:tool` | Each [bot category](#bots) |
+| `bot:other` | Unlisted bots: anything else that says it's a bot, crawler or spider |
+| `unknown` | No User-Agent, or one nothing can be made of |
+
+**Cheap, and nothing personal.** Each request adds one to a counter, after the response is sent where the server allows it. The default driver uses your cache (one key per day and bucket, expiring after `keep_days`); `database` keeps one row per day and bucket in a small table. Only the date, the bucket name and the number are stored: no IP addresses, User-Agents, URLs or cookies. On busy sites, set `DEVICE_INSIGHTS_SAMPLE_RATE=0.1` to count one request in ten, ten times over. If the store fails, the request carries on and the error is reported once.
+
+**Read them** from the command line:
+
+```
+php artisan device:report             # the last 7 days
+php artisan device:report --days=30
+php artisan device:report --json
+```
+
+```
++------------+--------+---------------+------------+-----+
+| Day        | Humans | Search engine | AI crawler | All |
++------------+--------+---------------+------------+-----+
+| 2026-12-02 | 40     | 3             | 0          | 43  |
+| 2026-12-03 | 50     | 2             | 10         | 62  |
+| Total      | 90     | 5             | 10         | 105 |
++------------+--------+---------------+------------+-----+
+  Humans 86%, bots 14% (AI 10%).
+```
+
+or in code:
+
+```php
+use Ruvelo\Device\Insights\Insights;
+
+$report = app(Insights::class)->report(days: 7);
+
+$report->humans();            // 90
+$report->aiBots();            // 10
+$report->totals();            // ['human' => 90, 'bot:search' => 5, 'bot:ai-crawler' => 10]
+$report->series('ai');        // [0, 10]: per day, oldest first ('humans', 'bots', 'ai' or a bucket)
+```
+
+**Verified and unverified bots.** Out of the box, Insights asks the package's own [bot verification](#verifying-bots) about each bot and counts it as `bot:search:verified` or `bot:search:unverified` (an impostor), and so on. That starts once there's something to check against: synced IP ranges (`device:sync-bot-ranges`) or DNS checks (`bots.verification.dns`). Before that, and for bots whose operator publishes no method (Meta's, for instance), the bucket stays plain `bot:search`. Set `insights.verify_bots` to `false` to never split. To use your own check instead, return `true`, `false` or `null` (can't tell):
+
+```php
+// AppServiceProvider::boot()
+use Illuminate\Http\Request;
+use Ruvelo\Device\Device;
+use Ruvelo\Device\Insights\Insights;
+
+app(Insights::class)->verifyBotsUsing(
+    fn (Device $device, ?Request $request): ?bool => $device->botName === 'Googlebot' ? $request?->bot()->isVerified() : null,
+);
+```
+
+The check runs after the response is sent; with DNS checks on, their answers are cached. Only the result is counted: the IP address is never stored.
+
+To count only some routes, set `insights.middleware_groups` to `[]` and add the `device.insights` middleware where you want it.
+
+## Integrations: Pulse and Filament
+
+Both read the same counters as `device:report`, and both are optional: the package doesn't require Pulse or Filament, and their classes are only loaded when you use them.
+
+**[Laravel Pulse](https://pulse.laravel.com)** (1.4+). With Pulse installed, the card is registered as a Livewire component. Add it to your published dashboard (`resources/views/vendor/pulse/dashboard.blade.php`):
+
+```blade
+<livewire:device.insights cols="4" />
+```
+
+It shows humans, bots and AI bots, then every bucket with its share, over the dashboard's period rounded up to whole days.
+
+**[Filament](https://filamentphp.com)** (4.14+ or 5). Add the widget to a panel or a page:
+
+```php
+use Ruvelo\Device\Integrations\Filament\InsightsWidget;
+
+$panel->widgets([InsightsWidget::class]);
+```
+
+It shows humans, bots, AI bots and search engines over the last 7 days, each with a daily sparkline. Extend it and set `protected int $days = 30;` for another range.
+
 ## Blade
 
 ```blade
@@ -414,6 +566,7 @@ $bot->isVerified();                                // true, false or null
 | `isBot`, `botName`, `botCategory` | `bool`, `?string`, `?BotCategory` | |
 | `languages` | `list<string>` | From Accept-Language, most preferred first, lowercased |
 | `usedClientHints` | `bool` | Whether Client Hints changed the answer |
+| `architecture`, `bitness` | `?string` | "x86"/"arm" and "64"/"32", from `Sec-CH-UA-Arch` and `-Bitness` only; null otherwise |
 | `mightBeIpad` | `bool` | Safari on a Mac, which might be an iPad in desktop mode |
 | `userAgent` | `string` | What was parsed |
 
@@ -438,15 +591,16 @@ $bot->isVerified();                                // true, false or null
 }
 ```
 
-For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`. `Device::fromArray()` reads it back.
+For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`. When the browser sent `Sec-CH-UA-Arch` or `-Bitness`, `architecture` and `bitness` are added after `user_agent`. `Device::fromArray()` reads it all back.
 
 ### Middleware
 
 | Alias | Class | Does |
 |---|---|---|
 | `device.share` | `Http\Middleware\ShareDevice` | Shares `$device` (or the name you pass) with every view |
-| `device.hints` | `Http\Middleware\RequestClientHints` | Sends `Accept-CH` (and `Critical-CH`) to ask for Client Hints |
+| `device.hints` | `Http\Middleware\RequestClientHints` | Sends `Accept-CH` (and `Critical-CH`) to ask for Client Hints. Added to `web` by `client_hints.send` |
 | `device.ai` | `Http\Middleware\ApplyAiRules` | Allows, blocks or throttles bots by the `ai` config |
+| `device.insights` | `Http\Middleware\CountVisits` | Counts the request for [Insights](#insights-whats-visiting) when `insights.enabled` is on. Added to `insights.middleware_groups` automatically |
 
 ### Commands
 
@@ -454,10 +608,12 @@ For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`. `Device::from
 |---|---|
 | `device:sync-bot-ranges` | Downloads the operators' IP ranges for bot verification. `--only=` picks sources, operators or bots. Schedule it weekly |
 | `device:robots` | Prints robots.txt rules from the `ai` config; `--llms` for the llms.txt stub, `--write` (and `--force`, `--path=`) to write the file |
+| `device:report {--days=7} {--json}` | Prints the Insights counters, one row per day |
+| `device:update {--url=} {--force} {--status} {--reset}` | Downloads, checks and stores the latest bot list |
 
 ### Events and exceptions
 
-Detection changes nothing, so there are no events. Exceptions implement `Ruvelo\Device\Exceptions\DeviceException`: `InvalidDeviceType` (an unknown name passed to `is()` or `@device`) and `UnknownMethod` (a magic method on `Agent` that doesn't start with "is"; still a `BadMethodCallException`, as before).
+Detection changes nothing, so there are no events. Exceptions implement `Ruvelo\Device\Exceptions\DeviceException`: `InvalidDeviceType` (an unknown name passed to `is()` or `@device`), `UnknownMethod` (a magic method on `Agent` that doesn't start with "is"; still a `BadMethodCallException`, as before) and `InvalidBotList` (a bot list that fails its checks; `device:update` catches it and reports it).
 
 ### In your tests
 
@@ -482,19 +638,22 @@ $this->app->instance(DnsResolver::class, new FakeDns(
 ));
 ```
 
-### Integrations
+### In production
 
 - **Proxies and CDNs**: verification and per-bot throttling read `$request->ip()`. Configure [trusted proxies](https://laravel.com/docs/requests#configuring-trusted-proxies) (Cloudflare, a load balancer) so it's the visitor's address.
 - **Scheduler**: `Schedule::command('device:sync-bot-ranges')->weekly()`, as in [Installation](#installation). Each server reads its own ranges file, so don't add `onOneServer()` unless `bots.verification.ranges_path` points at storage they share. Run it in your deploy script too, so a fresh server starts with ranges.
 - **Octane and queues**: the ranges file is re-read within a minute of a sync; nothing else is kept between requests.
 - **Route caching**: the optional `/robots.txt` and `/llms.txt` routes use a controller, so `route:cache` keeps them.
-- **Cache**: throttling uses Laravel's rate limiter (the default cache store); DNS answers use `bots.verification.dns_cache_store`.
+- **Cache**: throttling uses Laravel's rate limiter (the default cache store); DNS answers use `bots.verification.dns_cache_store`; Insights counters use `insights.cache_store` (or a table with the `database` driver). Counters are shared by every server using the same store.
+- **Bot list updates**: `device:update` writes `bot_list.path` on the server it runs on. With several servers, run it on each (or point `bot_list.path` at shared storage), and restart Octane or queue workers afterwards: they read the list once.
 
 ### How detection works
 
 The package keeps its own rule tables, in [`src/Detection`](src/Detection), ordered from most to least specific: bots, browsers, operating systems, then TVs, consoles, wearables and Android makers. Client Hints override the User-Agent where they're more reliable. [Mobile Detect](https://github.com/serbanghita/Mobile-Detect) (MIT, maintained) answers only what those tables don't recognise, the long tail of phones and tablets, and provides the device names behind `Agent::device()` and the magic `isNexus()`-style methods. It has no dependencies of its own beyond PSR-16, which Laravel already ships.
 
-Each answer is kept in memory for the life of the process, up to 500 User-Agents, so long-running workers don't grow. Set `cache.store` to share answers between processes; entries are keyed by the rules' version, so an update never serves stale answers.
+The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.03", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
+
+Each answer is kept in memory for the life of the process, up to 500 User-Agents, so long-running workers don't grow. Set `cache.store` to share answers between processes; entries are keyed by the rules' version and the bot list's version, so an update never serves stale answers.
 
 Found a User-Agent it gets wrong? [Open an issue](https://github.com/Ruvelo/laravel-device/issues) with the string (and the `Sec-CH-UA-*` headers, if any), or add it to [`tests/Fixtures/user-agents.php`](tests/Fixtures/user-agents.php) in a pull request.
 
@@ -506,15 +665,19 @@ If your app uses [Laravel Boost](https://laravel.com/docs/boost), `php artisan b
 
 ### From 1.0
 
-Nothing to do: every addition is opt-in, and nothing existing changed.
+Nothing to do: every addition is opt-in, and the API, config keys and JSON shape of 1.0 are unchanged. Worth knowing:
 
-- The bot verification and AI crawler rules are new. The `bots` and `ai` config keys apply with their defaults (everything allowed, DNS off) even if you published the config before; [publish it again](#configuration) or copy those two blocks to change them.
-- New: `Device::bot()`, the `$request->bot()` macro (off with `request_macro`, like `device()`; if your app already defines a `bot` request macro, yours is kept), the `device.ai` middleware alias and two commands.
-- To use verification, run `php artisan device:sync-bot-ranges` and [schedule it](#installation). It writes `storage/app/device-bot-ranges.php`; nothing has to be migrated.
+- **New config keys** (`bots`, `ai`, `insights`, `bot_list`, `client_hints.send`) apply with their defaults (everything allowed, DNS off, Insights off, Accept-CH not sent) even if you published the config before. [Publish it again](#configuration) or copy those blocks to change them.
+- **New API**: `Device::bot()`, the `$request->bot()` macro (off with `request_macro`, like `device()`; if your app already defines a `bot` request macro, yours is kept), the `device.ai` and `device.insights` middleware aliases, and four commands (`device:sync-bot-ranges`, `device:robots`, `device:report`, `device:update`).
+- **Verification** needs `php artisan device:sync-bot-ranges`, [scheduled](#installation). It writes `storage/app/device-bot-ranges.php`; nothing has to be migrated. Insights only needs a migration with the `database` driver.
+- **`Device` gains `architecture` and `bitness`** (from `Sec-CH-UA-Arch` and `-Bitness`). They're `null` unless the browser sent those hints, and `toArray()` / JSON only include them when they're set.
+- **`Sec-CH-UA` GREASE brands with leading punctuation**, like MDN's `"(Not(A:Brand"`, are now ignored. A Chromium build that sends only that and `"Chromium"` used to come out as a browser named "(Not(A:Brand"; it's now "Chromium".
+- **The bot list now lives in one format** shared with downloads. `Bots::rules()` returns the list in use; the built-in one is `Bots::builtInRules()`.
+- **Cached answers** (with `cache.store` set) are keyed by the bot list's version too, so they're recomputed once after the upgrade, and again whenever `device:update` stores a newer list.
 
 ## Contributing
 
-Pull requests are welcome, and new User-Agents most of all. Clone, `composer install`, then `composer check` runs code style (Pint), static analysis (PHPStan level 8) and the tests, exactly as CI does. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+Pull requests are welcome, and new User-Agents most of all. Clone, `composer install`, then `composer check` runs code style (Pint), static analysis (PHPStan level 8) and the tests, exactly as CI does. After changing the bot rules, bump `BotList::BUILT_IN_VERSION` and run `composer bots` to export them to `resources/bots.json`, which is what `device:update` downloads once merged. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
 
 The demo and screenshots are built from the package itself: `composer demo` writes the static demo into `build/`, and `demo/screenshots.sh` regenerates `art/`.
 

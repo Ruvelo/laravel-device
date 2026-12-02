@@ -1,0 +1,35 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/*
+ * Daily visit counters for ruvelo/laravel-device's Insights, when
+ * device.insights.driver is "database". One row per day and bucket
+ * ("human", "bot:search"...): no personal data.
+ */
+return new class extends Migration
+{
+    public function getConnection(): ?string
+    {
+        return config('device.insights.connection');
+    }
+
+    public function up(): void
+    {
+        Schema::connection($this->getConnection())->create(config('device.insights.table', 'device_insights'), function (Blueprint $table) {
+            $table->id();
+            $table->string('day', 10);
+            $table->string('bucket', 64);
+            $table->unsignedBigInteger('hits')->default(0);
+
+            $table->unique(['day', 'bucket']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::connection($this->getConnection())->dropIfExists(config('device.insights.table', 'device_insights'));
+    }
+};
