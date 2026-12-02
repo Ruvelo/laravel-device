@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- AI bots published by their operators since 1.0.0: Claude-Agent and Google-Agent (browsers an AI agent drives for a person), Google-GeminiNotebook (NotebookLM's new name), Amzn-SearchBot and Amzn-User, Meta-WebIndexer, MistralAI-Index and MistralAI-Training, as AI search, assistant or crawler.
+- OAI-AdsBot and Meta-ExternalAds, filed under `Search` with AdsBot-Google.
+- Tests on PHP 8.5, and a weekly CI run.
+
+### Changed
+
+- Requests from Claude-Agent and Google-Agent are now bots (`ai-assistant`). They used to be read as the Chrome they run on; `@bot` and `isBot` now match them.
+
 ## [1.0.0] - 2026-10-08
 
 First release.

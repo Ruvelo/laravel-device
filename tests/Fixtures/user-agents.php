@@ -88,6 +88,13 @@ return [
     'Safari on iPhone (iOS 26)' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1', [
         'type' => 'phone', 'browser' => 'Safari', 'browser_version' => '26.0', 'os' => 'iOS', 'os_version' => '26.0', 'engine' => 'WebKit', 'brand' => 'Apple', 'model' => 'iPhone',
     ]],
+    // Later Safaris on the same frozen 18_6: the version must still come from Version/.
+    'Safari on iPhone (iOS 27, frozen system version)' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.1 Mobile/15E148 Safari/604.1', [
+        'type' => 'phone', 'browser' => 'Safari', 'browser_version' => '27.1', 'os' => 'iOS', 'os_version' => '27.1', 'brand' => 'Apple', 'model' => 'iPhone',
+    ]],
+    'Safari on iPad (iPadOS 27, frozen system version)' => ['Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.1 Mobile/15E148 Safari/604.1', [
+        'type' => 'tablet', 'os' => 'iPadOS', 'os_version' => '27.1', 'model' => 'iPad',
+    ]],
     'Safari on iPhone (iOS 17)' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.7 Mobile/15E148 Safari/604.1', [
         'type' => 'phone', 'os' => 'iOS', 'os_version' => '17.7',
     ]],
@@ -301,6 +308,66 @@ return [
     ]],
     'MistralAI-User' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-User/1.0; +https://docs.mistral.ai/robots)', [
         'type' => 'bot', 'bot' => 'MistralAI-User', 'category' => 'ai-assistant',
+    ]],
+
+    // Added December 2026, each from its operator's published User-Agent.
+    // Where the operator publishes "Chrome/W.X.Y.Z", a real version stands in.
+    'OAI-SearchBot 1.4 (Mac Chrome prefix)' => ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36; compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot', [
+        'type' => 'bot', 'bot' => 'OAI-SearchBot', 'category' => 'ai-search', 'brand' => null, 'model' => null,
+    ]],
+    'GPTBot 1.4' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.4; +https://openai.com/gptbot', [
+        'type' => 'bot', 'bot' => 'GPTBot', 'category' => 'ai-crawler',
+    ]],
+    'OAI-AdsBot' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-AdsBot/1.0; +https://openai.com/adsbot', [
+        'type' => 'bot', 'bot' => 'OAI-AdsBot', 'category' => 'search',
+    ]],
+    'Claude-Agent (hosted browser)' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-Agent/1.0) Chrome/154.0.0.0 Safari/537.36', [
+        'type' => 'bot', 'bot' => 'Claude-Agent', 'category' => 'ai-assistant',
+    ]],
+    'Google-Agent (desktop)' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko; compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent) Chrome/142.0.0.0 Safari/537.36', [
+        'type' => 'bot', 'bot' => 'Google-Agent', 'category' => 'ai-assistant',
+    ]],
+    'Google-Agent (mobile)' => ['Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)', [
+        'type' => 'bot', 'bot' => 'Google-Agent', 'category' => 'ai-assistant', 'brand' => null, 'model' => null,
+    ]],
+    'Google-GeminiNotebook' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36 (compatible; Google-GeminiNotebook; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-gemininotebook)', [
+        'type' => 'bot', 'bot' => 'Google-GeminiNotebook', 'category' => 'ai-assistant',
+    ]],
+    'GoogleOther' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GoogleOther) Chrome/142.0.0.0 Safari/537.36', [
+        'type' => 'bot', 'bot' => 'GoogleOther', 'category' => 'search',
+    ]],
+    'GoogleOther-Image' => ['GoogleOther-Image/1.0', [
+        'type' => 'bot', 'bot' => 'GoogleOther', 'category' => 'search',
+    ]],
+    'Amzn-SearchBot' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-SearchBot/0.1) Chrome/142.0.0.0 Safari/537.36', [
+        'type' => 'bot', 'bot' => 'Amzn-SearchBot', 'category' => 'ai-search',
+    ]],
+    'Amzn-User' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-User/0.1) Chrome/142.0.0.0 Safari/537.36', [
+        'type' => 'bot', 'bot' => 'Amzn-User', 'category' => 'ai-assistant',
+    ]],
+    'Meta-ExternalFetcher' => ['meta-externalfetcher/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)', [
+        'type' => 'bot', 'bot' => 'Meta-ExternalFetcher', 'category' => 'ai-assistant',
+    ]],
+    'Meta-WebIndexer' => ['meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)', [
+        'type' => 'bot', 'bot' => 'Meta-WebIndexer', 'category' => 'ai-search',
+    ]],
+    'Meta-ExternalAds' => ['meta-externalads/1.1', [
+        'type' => 'bot', 'bot' => 'Meta-ExternalAds', 'category' => 'search',
+    ]],
+    'MistralAI-Index' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-Index/1.0; +https://docs.mistral.ai/robots)', [
+        'type' => 'bot', 'bot' => 'MistralAI-Index', 'category' => 'ai-search',
+    ]],
+    'MistralAI-Training' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-Training/1.0; +https://docs.mistral.ai/robots)', [
+        'type' => 'bot', 'bot' => 'MistralAI-Training', 'category' => 'ai-crawler',
+    ]],
+    'DuckAssistBot' => ['DuckAssistBot/1.2; (+http://duckduckgo.com/duckassistbot.html)', [
+        'type' => 'bot', 'bot' => 'DuckAssistBot', 'category' => 'ai-assistant',
+    ]],
+    'PerplexityBot (short form)' => ['Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)', [
+        'type' => 'bot', 'bot' => 'PerplexityBot', 'category' => 'ai-search',
+    ]],
+    'Perplexity-User (short form)' => ['Mozilla/5.0 (compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)', [
+        'type' => 'bot', 'bot' => 'Perplexity-User', 'category' => 'ai-assistant',
     ]],
 
     // --- Link previews, SEO, monitoring, tools ------------------------------

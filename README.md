@@ -77,8 +77,10 @@ $device->isAiBot();          // false
 
 ## Requirements
 
-- PHP 8.3+
-- Laravel 12 or 13
+| Laravel | PHP | Tested in CI |
+|---|---|---|
+| 12 (12.4.1+) | 8.3, 8.4, 8.5 | yes |
+| 13 | 8.3, 8.4, 8.5 | yes |
 
 ## Moving from jenssegers/agent
 
@@ -189,9 +191,9 @@ $device->isAiBot();      // true for AiCrawler, AiSearch and AiAssistant
 | Category | Who |
 |---|---|
 | `Search` | Googlebot, Bingbot, DuckDuckBot, Applebot, YandexBot, Baiduspider, PetalBot... |
-| `AiCrawler` | GPTBot, ClaudeBot, CCBot, Bytespider, Google-Extended, Applebot-Extended, Meta-ExternalAgent, Amazonbot, cohere-ai, Diffbot... |
-| `AiSearch` | OAI-SearchBot, Claude-SearchBot, PerplexityBot, YouBot... |
-| `AiAssistant` | ChatGPT-User, Claude-User, Perplexity-User, MistralAI-User, DuckAssistBot: one page, fetched because a person asked |
+| `AiCrawler` | GPTBot, ClaudeBot, MistralAI-Training, CCBot, Bytespider, Google-Extended, Applebot-Extended, Meta-ExternalAgent, Amazonbot, cohere-ai, Diffbot... |
+| `AiSearch` | OAI-SearchBot, Claude-SearchBot, PerplexityBot, Amzn-SearchBot, Meta-WebIndexer, MistralAI-Index, YouBot... |
+| `AiAssistant` | ChatGPT-User, Claude-User, Perplexity-User, MistralAI-User, DuckAssistBot, Amzn-User, Meta-ExternalFetcher: one page, fetched because a person asked. Also browsers an AI agent drives for a person, which add their own token to a real browser's User-Agent (Claude-Agent, Google-Agent) |
 | `Social` | facebookexternalhit, Twitterbot, LinkedInBot, Slackbot, Discordbot, WhatsApp, Mastodon... |
 | `Seo`, `Monitoring`, `Feed`, `Archiver` | AhrefsBot, SemrushBot; UptimeRobot, Pingdom, Lighthouse; Feedly; the Internet Archive... |
 | `Tool` | curl, Wget, python-requests, Go-http-client, Guzzle, Postman, HeadlessChrome... |
