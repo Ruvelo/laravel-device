@@ -35,6 +35,9 @@ final readonly class Device implements Arrayable, JsonSerializable
         public string $userAgent = '',
         public bool $usedClientHints = false,
         public bool $mightBeIpad = false,
+        // Client Hints only (Sec-CH-UA-Arch, Sec-CH-UA-Bitness): "x86"/"arm", "64"/"32".
+        public ?string $architecture = null,
+        public ?string $bitness = null,
     ) {}
 
     /** The device behind a request: the current one when none is given. */
@@ -43,6 +46,16 @@ final readonly class Device implements Arrayable, JsonSerializable
         $request ??= app('request');
 
         return app(Detector::class)->fromRequest($request);
+    }
+
+    /**
+     * The bot behind a request (the current one when none is given), with
+     * verification: Device::bot()->isVerified() is true, false, or null when
+     * it can't be told.
+     */
+    public static function bot(?Request $request = null): Bots\Bot
+    {
+        return Bots\Bot::fromRequest($request);
     }
 
     /**
@@ -127,12 +140,12 @@ final readonly class Device implements Arrayable, JsonSerializable
         return new self(
             $this->type, $this->browser, $this->os, $this->engine, $this->brand, $this->model,
             $this->isBot, $this->botName, $this->botCategory, $languages, $this->userAgent,
-            $this->usedClientHints, $this->mightBeIpad,
+            $this->usedClientHints, $this->mightBeIpad, $this->architecture, $this->bitness,
         );
     }
 
     /**
-     * @return array{type: string, browser: array{name: string|null, version: string|null}, os: array{name: string|null, version: string|null}, engine: array{name: string|null, version: string|null}, brand: string|null, model: string|null, is_bot: bool, bot: array{name: string|null, category: string|null}|null, languages: list<string>, used_client_hints: bool, might_be_ipad: bool, user_agent: string}
+     * @return array{type: string, browser: array{name: string|null, version: string|null}, os: array{name: string|null, version: string|null}, engine: array{name: string|null, version: string|null}, brand: string|null, model: string|null, is_bot: bool, bot: array{name: string|null, category: string|null}|null, languages: list<string>, used_client_hints: bool, might_be_ipad: bool, user_agent: string, architecture?: string, bitness?: string}
      */
     public function toArray(): array
     {
@@ -149,6 +162,9 @@ final readonly class Device implements Arrayable, JsonSerializable
             'used_client_hints' => $this->usedClientHints,
             'might_be_ipad' => $this->mightBeIpad,
             'user_agent' => $this->userAgent,
+            // Only when Sec-CH-UA-Arch / -Bitness sent them, so the 1.0 shape is unchanged otherwise.
+            ...($this->architecture !== null ? ['architecture' => $this->architecture] : []),
+            ...($this->bitness !== null ? ['bitness' => $this->bitness] : []),
         ];
     }
 
@@ -187,6 +203,8 @@ final readonly class Device implements Arrayable, JsonSerializable
             userAgent: $string($data['user_agent'] ?? null) ?? '',
             usedClientHints: ($data['used_client_hints'] ?? false) === true,
             mightBeIpad: ($data['might_be_ipad'] ?? false) === true,
+            architecture: $string($data['architecture'] ?? null),
+            bitness: $string($data['bitness'] ?? null),
         );
     }
 

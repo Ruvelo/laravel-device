@@ -16,6 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
  * in Critical-CH as well to have the browser retry the first request with it.
  *
  * Browsers only honour Accept-CH over HTTPS (and on localhost).
+ *
+ * Opt-in: add it to routes or groups yourself, or set client_hints.send to
+ * true to have it appended to the "web" group.
  */
 final class RequestClientHints
 {
@@ -28,11 +31,29 @@ final class RequestClientHints
     {
         $response = $next($request);
 
-        $requested = $hints !== [] ? $hints : $this->list('device.client_hints.request');
+        $requested = $hints !== [] ? array_values($hints) : $this->list('device.client_hints.request');
         $critical = $this->list('device.client_hints.critical');
 
-        if ($requested !== []) {
-            $response->headers->set('Accept-CH', implode(', ', array_unique([...$requested, ...$critical])));
+        return self::apply($response, $requested, $critical);
+    }
+
+    /**
+     * Add Accept-CH (and Critical-CH) to any response, for code that builds
+     * responses outside the middleware stack:
+     *
+     *     return RequestClientHints::apply(response()->view('home'), ['Sec-CH-UA-Model']);
+     *
+     * @template T of Response
+     *
+     * @param  T  $response
+     * @param  list<string>  $hints  e.g. ['Sec-CH-UA-Platform-Version', 'Sec-CH-UA-Arch']
+     * @param  list<string>  $critical  Also sent as Critical-CH (and added to Accept-CH)
+     * @return T
+     */
+    public static function apply(Response $response, array $hints, array $critical = []): Response
+    {
+        if ($hints !== []) {
+            $response->headers->set('Accept-CH', implode(', ', array_values(array_unique([...$hints, ...$critical]))));
         }
 
         if ($critical !== []) {

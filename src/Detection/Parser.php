@@ -105,6 +105,8 @@ final class Parser
             userAgent: $userAgent,
             usedClientHints: $usedHints,
             mightBeIpad: $mightBeIpad,
+            architecture: $bot === null ? $hints->architecture : null,
+            bitness: $bot === null ? $hints->bitness : null,
         );
     }
 

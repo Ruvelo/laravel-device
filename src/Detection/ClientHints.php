@@ -9,7 +9,8 @@ namespace Ruvelo\Device\Detection;
  * send instead of putting details in the (now frozen) User-Agent string.
  *
  * Sec-CH-UA, Sec-CH-UA-Mobile and Sec-CH-UA-Platform arrive on every HTTPS
- * request. The rest (platform version, model, full versions, form factors)
+ * request. The rest (platform version, model, full versions, form factors,
+ * CPU architecture and bitness)
  * only after the site asks for them with an Accept-CH response header: see
  * the RequestClientHints middleware.
  *
@@ -21,6 +22,7 @@ final readonly class ClientHints
     public const HEADERS = [
         'sec-ch-ua', 'sec-ch-ua-full-version-list', 'sec-ch-ua-mobile', 'sec-ch-ua-platform',
         'sec-ch-ua-platform-version', 'sec-ch-ua-model', 'sec-ch-ua-form-factors',
+        'sec-ch-ua-arch', 'sec-ch-ua-bitness',
     ];
 
     /** Brand names as sent in Sec-CH-UA, and what we call them. */
@@ -66,6 +68,8 @@ final readonly class ClientHints
         public ?string $platformVersion = null,
         public ?string $model = null,
         public array $formFactors = [],
+        public ?string $architecture = null,
+        public ?string $bitness = null,
     ) {}
 
     /**
@@ -95,6 +99,9 @@ final readonly class ClientHints
             platformVersion: self::unquote($headers['sec-ch-ua-platform-version'] ?? null),
             model: $model,
             formFactors: array_values(array_map('strtolower', $factors[1])),
+            // "x86" or "arm" (MDN: Sec-CH-UA-Arch), and "64" or "32" (Sec-CH-UA-Bitness).
+            architecture: self::token($headers['sec-ch-ua-arch'] ?? null),
+            bitness: self::token($headers['sec-ch-ua-bitness'] ?? null),
         );
     }
 
@@ -182,8 +189,8 @@ final readonly class ClientHints
         foreach ($matches as [, $brand, $version]) {
             $brand = trim($brand);
 
-            // GREASE: deliberately odd brands like "Not;A=Brand" that keep parsers honest.
-            if ($brand === '' || preg_match('/^not[^a-z]*a[^a-z]*brand$/i', $brand)) {
+            // GREASE: deliberately odd brands like "Not;A=Brand" or "(Not(A:Brand" that keep parsers honest.
+            if ($brand === '' || preg_match('/^[^a-z]*not[^a-z]*a[^a-z]*brand[^a-z]*$/i', $brand)) {
                 continue;
             }
 
@@ -191,6 +198,14 @@ final readonly class ClientHints
         }
 
         return $brands;
+    }
+
+    /** A short lowercase value like "arm" or "64", or null for anything else. */
+    private static function token(?string $value): ?string
+    {
+        $value = self::unquote($value);
+
+        return $value !== null && preg_match('/^[a-z0-9_-]{1,16}$/i', $value) ? strtolower($value) : null;
     }
 
     private static function unquote(?string $value): ?string

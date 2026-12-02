@@ -27,13 +27,14 @@ composer check
 | `composer format` | Fix code style |
 | `composer analyse` | Static analysis (PHPStan level 8 with Larastan) |
 | `composer demo` | Build the static demo into `build/` |
+| `composer bots` | Export the built-in bot list to `resources/bots.json` |
 
 ## Changing the rules
 
 1. Add the User-Agent to `tests/Fixtures/user-agents.php` with what it should give, and watch the test fail. Use real strings, not made-up ones, and say where they came from in the pull request.
 2. Change the table in `src/Detection/`. Rules are tried in order, most specific first: a browser built on Chromium goes above Chrome, a bot that mentions another bot goes above it.
 3. Keep patterns cheap: no nested quantifiers, nothing that backtracks over the whole string.
-4. Bump `Detector::RULES_VERSION` so cached answers are recomputed.
+4. Bump `Detector::RULES_VERSION` so cached answers are recomputed. For bot rules (`src/Detection/Bots.php`), bump `BotList::BUILT_IN_VERSION` to the day's date instead and run `composer bots`: it exports the list to `resources/bots.json` and its `.sha256`, which apps download with `php artisan device:update` once merged to `main`. `BotListTest` fails while they're out of step.
 5. Keep `tests/Unit/JenssegersCompatibilityTest.php` green: it's jenssegers/agent's own suite, and it must never be edited to pass.
 
 ## Making a change
@@ -52,7 +53,13 @@ src/Device.php               The typed answer, with fromRequest() and fromUserAg
 src/Detector.php             Caching, headers and languages around the parser
 src/Detection/               The parser and its rule tables: bots, browsers, systems, hardware, Client Hints
 src/Agent.php                The jenssegers/agent-compatible API
-src/Http/Middleware/         ShareDevice and RequestClientHints
+src/Detection/BotList.php    The bot list format, shared by the built-in list and downloads
+src/Http/Middleware/         ShareDevice, RequestClientHints and CountVisits
+src/Insights/                Insights: daily visit counters, their cache and database stores
+src/Integrations/            The Pulse card and Filament widget (optional packages)
+src/Bots/                    Bot verification (operators' ranges, DNS) and AI crawler rules
+src/Console/                 device:sync-bot-ranges, device:robots, device:report and device:update
+resources/bots.json          The built-in bot list, exported by `composer bots`
 src/Testing/UserAgents.php   Real User-Agents for host-app tests
 resources/boost/guidelines/  Laravel Boost guidelines for coding agents; keep them in step with the API
 demo/                        The demo page (deployed to GitHub Pages), its build script and screenshots
