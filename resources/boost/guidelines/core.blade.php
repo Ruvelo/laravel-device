@@ -45,7 +45,12 @@ $device->languages;                         // ['fr-be', 'fr', 'en'] from Accept
 </code-snippet>
 @endverbatim
 
-Middleware aliases: `device.share` shares `$device` with every view; `device.hints` sends `Accept-CH` so Chromium browsers send the high-entropy hints (platform version, model, full version, form factor) from the next HTTPS request on.
+Middleware aliases: `device.share` shares `$device` with every view; `device.hints` sends `Accept-CH` so Chromium browsers send the high-entropy hints (platform version, model, full version, form factor, `Sec-CH-UA-Arch`/`-Bitness` for `$device->architecture`/`bitness`) from the next HTTPS request on (`client_hints.send` adds it to the `web` group); `device.insights` counts visits when `insights.enabled` is on.
+
+### Insights and the bot list
+
+- Visit counts per day and category (humans, `bot:<category>`, `unknown`) come from `app(\Ruvelo\Device\Insights\Insights::class)->report($days)` (`humans()`, `bots()`, `aiBots()`, `totals()`, `series()`), or `php artisan device:report`. Don't build your own User-Agent counters.
+- `php artisan device:update` refreshes the bot list between releases; schedule it rather than editing bot patterns in the app.
 
 ### Code written for jenssegers/agent
 
@@ -64,4 +69,4 @@ $this->withHeader('User-Agent', UserAgents::GPTBOT)->get('/')->assertForbidden()
 </code-snippet>
 @endverbatim
 
-Config (`config/device.php`, publish with `--tag=device-config`): `client_hints.read`, `client_hints.request`, `client_hints.critical`, `cache.store`, `cache.ttl`, `ipad_cookie`, `max_length`, `blade_directives`, `request_macro`. Exceptions implement `Ruvelo\Device\Exceptions\DeviceException`.
+Config (`config/device.php`, publish with `--tag=device-config`): `client_hints.read`, `client_hints.send`, `client_hints.request`, `client_hints.critical`, `insights.*`, `bot_list.*`, `cache.store`, `cache.ttl`, `ipad_cookie`, `max_length`, `blade_directives`, `request_macro`. Exceptions implement `Ruvelo\Device\Exceptions\DeviceException`.

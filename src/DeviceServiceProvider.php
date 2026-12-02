@@ -39,6 +39,9 @@ final class DeviceServiceProvider extends ServiceProvider
         if (! $this->app->bound('agent')) {
             $this->app->alias(Agent::class, 'agent');
         }
+
+        // Client Hints sending, Insights and bot list updates: see that provider.
+        $this->app->register(ExtrasServiceProvider::class);
     }
 
     public function boot(): void

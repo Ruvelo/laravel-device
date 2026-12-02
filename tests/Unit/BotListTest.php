@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ruvelo\Device\Tests\Unit;
+
+use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Ruvelo\Device\BotCategory;
+use Ruvelo\Device\Detection\BotList;
+use Ruvelo\Device\Detection\Bots;
+use Ruvelo\Device\Detector;
+use Ruvelo\Device\Device;
+use Ruvelo\Device\Exceptions\DeviceException;
+use Ruvelo\Device\Exceptions\InvalidBotList;
+use Ruvelo\Device\Testing\UserAgents;
+use Ruvelo\Device\Tests\TestCase;
+
+final class BotListTest extends TestCase
+{
+    private string $directory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->directory = sys_get_temp_dir().'/device-bots-'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($this->directory);
+        BotList::usePath($this->directory.'/bots.json');
+        $this->app->make(Detector::class)->flush();
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->directory);
+        BotList::usePath(null);
+
+        parent::tearDown();
+    }
+
+    public function test_the_published_file_matches_the_built_in_list(): void
+    {
+        $file = __DIR__.'/../../resources/bots.json';
+        $json = (string) file_get_contents($file);
+
+        $this->assertSame(BotList::builtIn()->toJson(), $json, 'resources/bots.json is out of date: run `composer bots`.');
+        $this->assertSame(hash('sha256', $json).'  bots.json', trim((string) file_get_contents($file.'.sha256')));
+        $this->assertSame(BotList::BUILT_IN_VERSION, json_decode($json, true)['version']);
+    }
+
+    public function test_the_built_in_list_survives_its_own_format(): void
+    {
+        $list = BotList::fromJson(BotList::builtIn()->toJson(), 'test');
+
+        $this->assertEquals(Bots::builtInRules(), $list->rules);
+        $this->assertSame(0, $list->skipped);
+    }
+
+    public function test_the_built_in_list_is_used_without_a_download(): void
+    {
+        $this->assertSame('built-in', BotList::active()->source);
+        $this->assertSame(Bots::builtInRules(), Bots::rules());
+    }
+
+    public function test_a_newer_download_is_used_and_an_older_one_is_not(): void
+    {
+        $this->store($this->withExtraRule('2999.01.01'));
+        $device = Device::fromUserAgent('Mozilla/5.0 (compatible; NewAiCrawler/1.0)');
+
+        $this->assertSame('2999.01.01', BotList::active()->version);
+        $this->assertSame('NewAiCrawler', $device->botName);
+        $this->assertSame(BotCategory::AiCrawler, $device->botCategory);
+
+        $this->store($this->withExtraRule('2000.01.01'));
+        BotList::flush();
+
+        $this->assertSame('built-in', BotList::active()->source);
+    }
+
+    public function test_a_broken_file_falls_back_to_the_built_in_list(): void
+    {
+        file_put_contents($this->directory.'/bots.json', '{"schema": 1, "version": "2999.01.01", "rules": [');
+        BotList::flush();
+
+        $this->assertSame('built-in', BotList::active()->source);
+        $this->assertTrue(Device::fromUserAgent(UserAgents::GPTBOT)->isAiBot());
+    }
+
+    public function test_answers_are_cached_per_bot_list_version(): void
+    {
+        $ua = 'Mozilla/5.0 (compatible; NewAiCrawler/1.0)';
+        $this->assertSame(BotCategory::Other, Device::fromUserAgent($ua)->botCategory);
+
+        $this->store($this->withExtraRule('2999.01.01'));
+        BotList::flush();
+
+        // Same Detector, same process: the new version gives a new cache key.
+        $this->assertSame(BotCategory::AiCrawler, Device::fromUserAgent($ua)->botCategory);
+    }
+
+    public function test_unknown_categories_are_skipped_not_misfiled(): void
+    {
+        $data = BotList::builtIn()->toArray();
+        $data['rules'][] = ['pattern' => 'FutureBot', 'name' => 'FutureBot', 'category' => 'some-new-category'];
+
+        $list = BotList::fromArray($data, 'test');
+
+        $this->assertSame(1, $list->skipped);
+        $this->assertCount(count(Bots::builtInRules()), $list->rules);
+    }
+
+    /**
+     * @param  array<string, mixed>  $change
+     */
+    #[DataProvider('invalidLists')]
+    public function test_invalid_lists_are_refused(array $change, string $message): void
+    {
+        $data = array_merge(BotList::builtIn()->toArray(), $change);
+
+        try {
+            BotList::fromArray($data, 'test');
+            $this->fail('The list was accepted.');
+        } catch (InvalidBotList $e) {
+            $this->assertInstanceOf(DeviceException::class, $e);
+            $this->assertStringContainsString($message, $e->getMessage());
+        }
+    }
+
+    /** @return iterable<string, array{0: array<string, mixed>, 1: string}> */
+    public static function invalidLists(): iterable
+    {
+        yield 'another schema' => [['schema' => 2], 'schema 2'];
+        yield 'no version' => [['version' => 'latest'], 'version'];
+        yield 'no rules' => [['rules' => []], 'non-empty list'];
+        yield 'a broken pattern' => [['rules' => [['pattern' => 'Bot(', 'name' => 'x', 'category' => 'other']]], 'invalid pattern'];
+        yield 'a delimiter in a pattern' => [['rules' => [['pattern' => 'x~e', 'name' => 'x', 'category' => 'other']]], 'invalid pattern'];
+        yield 'no name' => [['rules' => [['pattern' => 'x', 'name' => '', 'category' => 'other']]], 'invalid name'];
+        yield 'Googlebot missing' => [['rules' => [['pattern' => 'GPTBot', 'name' => 'GPTBot', 'category' => 'ai-crawler']]], 'Googlebot'];
+        yield 'everything is a bot' => [['rules' => [['pattern' => 'Mozilla', 'name' => 'Mozilla', 'category' => 'search']]], 'instead of'];
+    }
+
+    public function test_oversized_and_non_json_files_are_refused(): void
+    {
+        $this->expectException(InvalidBotList::class);
+
+        BotList::fromJson(str_repeat(' ', BotList::MAX_BYTES + 1), 'test');
+    }
+
+    private function withExtraRule(string $version): string
+    {
+        $data = BotList::builtIn()->toArray();
+        $data['version'] = $version;
+        array_unshift($data['rules'], ['pattern' => 'NewAiCrawler', 'name' => 'NewAiCrawler', 'category' => 'ai-crawler']);
+
+        return (string) json_encode($data);
+    }
+
+    private function store(string $json): void
+    {
+        file_put_contents($this->directory.'/bots.json', $json);
+        BotList::flush();
+    }
+}

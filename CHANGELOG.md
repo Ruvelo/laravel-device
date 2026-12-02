@@ -11,10 +11,22 @@ All notable changes to this project are documented here. The format follows
 - AI bots published by their operators since 1.0.0: Claude-Agent and Google-Agent (browsers an AI agent drives for a person), Google-GeminiNotebook (NotebookLM's new name), Amzn-SearchBot and Amzn-User, Meta-WebIndexer, MistralAI-Index and MistralAI-Training, as AI search, assistant or crawler.
 - OAI-AdsBot and Meta-ExternalAds, filed under `Search` with AdsBot-Google.
 - Tests on PHP 8.5, and a weekly CI run.
+- Client Hints: `Sec-CH-UA-Arch` and `Sec-CH-UA-Bitness` are read into the new `Device::$architecture` ("x86", "arm") and `Device::$bitness` ("64"), which appear in `toArray()` / JSON only when the browser sent them.
+- `client_hints.send` (`DEVICE_CLIENT_HINTS_SEND`, off by default) appends the `device.hints` middleware to the `web` group, and `RequestClientHints::apply($response, $hints, $critical)` adds `Accept-CH` / `Critical-CH` to any response.
+- Insights (opt-in, `DEVICE_INSIGHTS`): daily counts of humans, each bot category and unidentifiable requests, in the cache or one small `device_insights` table (`--tag=device-migrations`), with sampling and expiry. Nothing personal is stored. Read them with `php artisan device:report`, `Insights::report()`, a Laravel Pulse card (`<livewire:device.insights />`) or a Filament widget (`Integrations\Filament\InsightsWidget`); Pulse and Filament are suggested, not required. `Insights::verifyBotsUsing()` splits bots into verified and unverified.
+- `php artisan device:update` downloads the bot list published in this repository (`resources/bots.json`), checks its SHA-256 checksum, schema, patterns and known User-Agents, and stores it; it's used while newer than the built-in list and falls back to it on any problem. It never runs unless scheduled. `--status`, `--reset`, `--force` and `--url` options.
+- `bot_list` and `insights` config sections, and the `device.insights` middleware alias.
+- `InvalidBotList` exception.
 
 ### Changed
 
+- The built-in bot list and downloaded lists share one versioned format (`Detection\BotList`). `Bots::rules()` returns the list in use; the built-in one is `Bots::builtInRules()`. `composer bots` exports it to `resources/bots.json`, and a test keeps the two in sync.
+- Cached answers are also keyed by the bot list's version, so they're recomputed once after upgrading and whenever a newer list is downloaded.
 - Requests from Claude-Agent and Google-Agent are now bots (`ai-assistant`). They used to be read as the Chrome they run on; `@bot` and `isBot` now match them.
+
+### Fixed
+
+- `Sec-CH-UA` GREASE brands with leading punctuation, such as `"(Not(A:Brand"` from MDN's examples, are ignored like the others. A browser sending only that and `"Chromium"` was named "(Not(A:Brand"; it's now "Chromium".
 
 ## [1.0.0] - 2026-10-08
 

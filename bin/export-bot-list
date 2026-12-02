@@ -1,0 +1,45 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Exports the built-in bot list (Bots::builtInRules()) to resources/bots.json
+ * and its checksum to resources/bots.json.sha256. These are the files
+ * `php artisan device:update` downloads from the main branch, so run this
+ * (`composer bots`) whenever the rules change. BotListTest fails until you do.
+ *
+ *     composer bots            write the files
+ *     composer bots -- --check exit 1 if they're out of date (no writing)
+ */
+
+declare(strict_types=1);
+
+use Ruvelo\Device\Detection\BotList;
+
+require __DIR__.'/../vendor/autoload.php';
+
+$check = in_array('--check', $argv, true);
+$json = BotList::builtIn()->toJson();
+$file = __DIR__.'/../resources/bots.json';
+$current = is_file($file) ? (string) file_get_contents($file) : '';
+
+if ($current === $json) {
+    echo "resources/bots.json is up to date (version ".BotList::BUILT_IN_VERSION.").\n";
+    exit(0);
+}
+
+if ($check) {
+    fwrite(STDERR, "resources/bots.json is out of date: run `composer bots`.\n");
+    exit(1);
+}
+
+// Same version, different rules: the downloaded copy would never be picked up.
+$previous = json_decode($current, true);
+if (is_array($previous) && ($previous['version'] ?? null) === BotList::BUILT_IN_VERSION) {
+    fwrite(STDERR, "The rules changed but BotList::BUILT_IN_VERSION is still ".BotList::BUILT_IN_VERSION.". Bump it to today's date (".date('Y.m.d')."), then run this again.\n");
+    exit(1);
+}
+
+file_put_contents($file, $json);
+file_put_contents($file.'.sha256', hash('sha256', $json)."  bots.json\n");
+
+echo "Wrote resources/bots.json (version ".BotList::BUILT_IN_VERSION.", ".count(BotList::builtIn()->rules)." rules) and its checksum.\n";

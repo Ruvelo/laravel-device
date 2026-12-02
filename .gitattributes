@@ -11,3 +11,4 @@
 /phpstan.neon.dist export-ignore
 /pint.json export-ignore
 /testbench.yaml.dist export-ignore
+/bin export-ignore

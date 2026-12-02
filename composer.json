@@ -30,10 +30,16 @@
         "mobiledetect/mobiledetectlib": "^4.11"
     },
     "require-dev": {
+        "filament/widgets": "^4.14|^5.0",
         "larastan/larastan": "^3.13",
         "laravel/pint": "^1.32",
+        "laravel/pulse": "^1.4",
         "orchestra/testbench": "^10.0|^11.0",
         "phpunit/phpunit": "^11.5|^12.0"
+    },
+    "suggest": {
+        "laravel/pulse": "Shows the Insights counters on your Pulse dashboard (<livewire:device.insights />).",
+        "filament/widgets": "Shows the Insights counters in a Filament panel (Ruvelo\\Device\\Integrations\\Filament\\InsightsWidget)."
     },
     "autoload": {
         "psr-4": {
@@ -65,7 +71,8 @@
             "@analyse",
             "@test"
         ],
-        "demo": "php demo/build.php build/site && cp -r art build/site/art && echo 'Serve it: php -S 127.0.0.1:8000 -t build, then open /site/'"
+        "demo": "php demo/build.php build/site && cp -r art build/site/art && echo 'Serve it: php -S 127.0.0.1:8000 -t build, then open /site/'",
+        "bots": "php bin/export-bot-list"
     },
     "config": {
         "sort-packages": true
@@ -82,6 +89,7 @@
         "format": "Fix code style",
         "analyse": "Run static analysis",
         "check": "Lint, analyse and test: what CI runs",
-        "demo": "Build the static demo site into build/"
+        "demo": "Build the static demo site into build/",
+        "bots": "Export the built-in bot list to resources/bots.json (what device:update downloads)"
     }
 }
