@@ -21,18 +21,63 @@
 
 # Laravel Device
 
-**Know who's on the other end.** Phones, tablets, TVs, consoles and watches; browsers, operating systems and engines; search engines, link previews and AI crawlers. It reads User-Agent Client Hints, so Windows 11, Brave and real Android models show up as they are. Optionally, it counts what visits your site each day (people, search engines, AI crawlers) without storing anything personal, and keeps its bot list current between releases.
+Tells you what's on the other end of a request: the device, browser, operating system, and whether it's a bot.
 
-It also checks that a bot is who it says it is, against the IP ranges and DNS names its operator publishes, and lets you allow, block or throttle AI crawlers by category, with a matching `robots.txt`.
-
-It's the maintained successor to [jenssegers/agent](https://github.com/jenssegers/agent), which has had no release since June 2020. The `Agent` class keeps its method names and answers, so switching is a change of import.
+## Quick start
 
 ```
 composer require ruvelo/laravel-device
 ```
 
-Then ask: `$request->device()`. Or see what it makes of 34 real visitors in the [live demo](https://ruvelo.github.io/laravel-device/) first.
+Then ask:
 
+```php
+$device = $request->device();
+
+$device->type;            // DeviceType::Phone
+$device->browser->name;   // "Samsung Internet"
+$device->isBot;           // false
+```
+
+That's it. There's nothing to publish, migrate or configure. In Blade, `@mobile … @endmobile` works straight away too.
+
+Coming from jenssegers/agent? Change the import from `Jenssegers\Agent` to `Ruvelo\Device`; see [Moving from jenssegers/agent](#moving-from-jenssegersagent).
+
+## What you get
+
+- The device type: desktop, phone, tablet, TV, games console, watch or bot.
+- The browser, operating system and engine, with versions.
+- The maker and model, when the browser gives them away.
+- Bots, sorted by what they're for: search engines, AI crawlers, link previews, SEO tools and more.
+- Blade directives: `@mobile`, `@phone`, `@tablet`, `@desktop`, `@bot`.
+- A drop-in `Agent` class with the same methods and answers as jenssegers/agent.
+- Fast (about 50 µs per new User-Agent) and small (one dependency).
+
+Try it on 34 real visitors in the [live demo](https://ruvelo.github.io/laravel-device/).
+
+## Optional features
+
+All of these are off by default. Nothing changes until you switch one on.
+
+### Bot verification
+
+Checks that "Googlebot" really is Google, against the IP ranges each operator publishes. Off until you sync the ranges: run `php artisan device:sync-bot-ranges` once and schedule it weekly, then call `Device::bot()->isVerified()`. [Details](#verifying-bots).
+
+### AI crawler rules and robots.txt
+
+Allow, block or throttle AI crawlers and other bots by category. Off by default (every bot is allowed): set the rules under `ai` in `config/device.php` and add the `device.ai` middleware. `php artisan device:robots` writes the matching `robots.txt`. [Details](#ai-crawler-rules).
+
+### Detailed Client Hints
+
+The package already reads the hints browsers send on their own. To ask Chromium browsers for the detailed ones (Windows 11, the real Android model), set `DEVICE_CLIENT_HINTS_SEND=true`. Off by default. [Details](#client-hints).
+
+### Insights, Pulse and Filament
+
+Counts what visits your site each day (people, search engines, AI crawlers) without storing anything personal. Off by default: set `DEVICE_INSIGHTS=true`, then read it with `php artisan device:report`, a Pulse card or a Filament widget. [Details](#insights-whats-visiting).
+
+### Bot list updates
+
+Picks up new bots between package releases. Never runs on its own: run or schedule `php artisan device:update`. [Details](#keeping-the-bot-list-current).
 ## A quick tour
 
 <img src="art/screenshot-table.png" alt="A table of real User-Agents with the device type, browser, operating system and bot the package detected for each">
@@ -73,7 +118,9 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
   </tr>
 </table>
 
-## Features
+<a id="features"></a>
+
+## Full feature list
 
 - **Device types**: desktop, phone, tablet, TV, games console, wearable, bot or unknown, as a `DeviceType` enum. TVs and consoles are no longer "desktops".
 - **Browsers**: Chrome, Edge, Firefox, Safari, Opera, Samsung Internet, Brave, Vivaldi, Yandex, DuckDuckGo, UC, Silk, Huawei, MIUI and others, plus in-app browsers (Instagram, Facebook, TikTok, WeChat) and Android web views. Edge and the other Chromium browsers are never mistaken for Chrome.
@@ -92,45 +139,9 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 - **Small**: one runtime dependency, [Mobile Detect](https://github.com/serbanghita/Mobile-Detect), for the long tail of phones and tablets.
 - **Drop-in for jenssegers/agent**: `Ruvelo\Device\Agent`, the `Agent` facade and alias, magic `isIphone()` methods and all.
 
-## Requirements
-
-| Laravel | PHP | Tested in CI |
-|---|---|---|
-| 12 (12.4.1+) | 8.3, 8.4, 8.5 | yes |
-| 13 | 8.3, 8.4, 8.5 | yes |
-
-Bot verification needs no extension: `device:sync-bot-ranges` needs outbound HTTPS to the operators' sites, and the optional DNS checks use PHP's own resolver.
-
-Optional, only for the [Insights dashboards](#integrations-pulse-and-filament): Laravel Pulse 1.4+ and Filament 4.14+ or 5 (`filament/widgets`). Neither is required; the classes that use them are only loaded when you do.
-
-## Installation
-
-```
-composer require ruvelo/laravel-device
-```
-
-That's all device detection needs: the package registers itself. Everything else is optional and off until you turn it on.
-
-```php
-// routes/console.php
-use Illuminate\Support\Facades\Schedule;
-
-// Refresh the bot operators' IP ranges, for Device::bot()->isVerified() (and verified/unverified counts in Insights)
-Schedule::command('device:sync-bot-ranges')->weekly();
-
-// If you want it: pick up new bots between package releases (it never runs on its own)
-Schedule::command('device:update')->daily();
-```
-
-Run `php artisan device:sync-bot-ranges` once now, so verification works before the first scheduled run. Then, as you need them:
-
-- **AI crawler rules**: add the [`device.ai` middleware](#ai-crawler-rules) and publish the config to set them.
-- **Insights**: set `DEVICE_INSIGHTS=true` in `.env` to [count what visits your site](#insights-whats-visiting). With `DEVICE_INSIGHTS_DRIVER=database`, publish and run the migration for its table: `php artisan vendor:publish --tag=device-migrations && php artisan migrate`.
-- **Client Hints**: set `DEVICE_CLIENT_HINTS_SEND=true` to ask Chromium browsers for the [detailed hints](#client-hints) on every web page.
-
-Coming from 1.0? See [Upgrading](#upgrading).
-
 ## Moving from jenssegers/agent
+
+This package is the maintained successor to [jenssegers/agent](https://github.com/jenssegers/agent), which has had no release since June 2020. The `Agent` class keeps its method names and answers, so switching is a change of import.
 
 ```diff
 - composer require jenssegers/agent
@@ -173,98 +184,21 @@ What changed, on purpose:
 - **Client Hints** are read when the browser sends them.
 - **One Agent per request**, so it's safe under Octane.
 
-## Configuration
+## Blade
 
-Everything works without configuration. To change the defaults:
+```blade
+@mobile
+    <a href="/app">Get the app</a>
+@elsebot
+    {{-- crawlers get the plain page --}}
+@else
+    <a href="/download">Download for desktop</a>
+@endmobile
 
-```
-php artisan vendor:publish --tag=device-config
-```
-
-| Key | Default | |
-|---|---|---|
-| `client_hints.read` | `true` (`DEVICE_CLIENT_HINTS`) | Use `Sec-CH-UA-*` headers when the browser sends them |
-| `client_hints.send` | `false` (`DEVICE_CLIENT_HINTS_SEND`) | Append the `device.hints` middleware to the `web` group, so every page asks for the hints in `request` |
-| `client_hints.request` | platform version, model, full version list, form factors | What the `device.hints` middleware asks for. Add `Sec-CH-UA-Arch` and `Sec-CH-UA-Bitness` for `$device->architecture` and `bitness` |
-| `client_hints.critical` | `[]` | Hints to also send as `Critical-CH`: the browser retries the first request with them |
-| `insights.enabled` | `false` (`DEVICE_INSIGHTS`) | Count visits per day by category. See [Insights](#insights-whats-visiting) |
-| `insights.middleware_groups` | `['web']` | Groups the `device.insights` middleware is appended to when enabled; `[]` to add it to routes yourself |
-| `insights.driver` | `cache` (`DEVICE_INSIGHTS_DRIVER`) | `cache` (one counter per day and bucket) or `database` (one small table; publish the migration) |
-| `insights.cache_store` | `null` (`DEVICE_INSIGHTS_CACHE_STORE`) | Cache store for the counters; the default store when null |
-| `insights.connection` | `null` (`DEVICE_INSIGHTS_DB_CONNECTION`) | Database connection for the `database` driver; the default when null |
-| `insights.table` | `device_insights` | Table for the `database` driver |
-| `insights.sample_rate` | `1.0` (`DEVICE_INSIGHTS_SAMPLE_RATE`) | Share of requests counted. At `0.1`, one request in ten is counted, ten times over |
-| `insights.keep_days` | `90` | Counters older than this expire (cache) or are deleted now and then (database) |
-| `insights.verify_bots` | `true` | Split bot counts into verified and unverified with [bot verification](#verifying-bots), once ranges are synced or DNS is on |
-| `bot_list.path` | `storage/app/device/bots.json` (`DEVICE_BOT_LIST_PATH`) | Where `device:update` stores the downloaded list; `null` ignores downloaded lists |
-| `bot_list.url` | this repository's `resources/bots.json` on `main` (`DEVICE_BOT_LIST_URL`) | Where `device:update` downloads from (https only; the checksum is read from the same URL plus `.sha256`) |
-| `bot_list.timeout` | `10` | Seconds before a download gives up |
-| `cache.store` | `null` (`DEVICE_CACHE_STORE`) | A cache store to share answers between requests; memory only when null |
-| `cache.ttl` | one week | How long cached answers live |
-| `ipad_cookie` | `device_ipad` | The cookie `@detectIpad` sets; `null` turns it off |
-| `max_length` | `1000` | Longer User-Agents are cut before parsing |
-| `blade_directives` | `true` | Register `@mobile` and friends |
-| `request_macro` | `true` | Register `$request->device()` and `$request->bot()` |
-| `bots.verification.ranges_path` | `null` (`DEVICE_BOT_RANGES_PATH`) | Where `device:sync-bot-ranges` stores the ranges; `storage/app/device-bot-ranges.php` when null |
-| `bots.verification.dns` | `false` (`DEVICE_BOT_DNS`) | Also verify by reverse + forward DNS. Lookups block, so they are cached |
-| `bots.verification.dns_cache_store` | `null` | Cache store for DNS answers; the default store when null |
-| `bots.verification.dns_cache_ttl` | one day | How long DNS answers are cached |
-| `bots.verification.timeout` | `15` | Seconds per file when syncing ranges |
-| `ai.policies` | everything `allow` | Policy per bot category: `ai-crawler`, `ai-search`, `ai-assistant`, `search`, any other category, and `others` for the rest. `allow`, `block`, `throttle` or `throttle:30` |
-| `ai.bots` | `[]` | Policies by bot name, overriding the category: `['GPTBot' => 'block']` |
-| `ai.only_verified` | `false` | Block bots that fail verification: `true` for every category, or a list such as `['search', 'ai-crawler']` |
-| `ai.throttle` | `60` | Requests a minute for a plain `throttle`, counted per bot |
-| `ai.except` | `['robots.txt', 'llms.txt']` | Paths the middleware never blocks |
-| `ai.routes` | `false` | Serve `/robots.txt` and `/llms.txt` from these rules |
-| `ai.robots.disallow` | `[]` | Paths to disallow for `User-agent: *` in the generated robots.txt |
-| `ai.robots.sitemap` | `null` | A sitemap URL (or a list) to add to it |
-| `ai.llms.title`, `ai.llms.description`, `ai.llms.sections` | app name, none, a link to the home page | The generated llms.txt |
-
-If you published the config before this release, the new top-level keys still apply with their defaults: Laravel merges the package's config under yours. Publish again (or copy the `bots`, `ai`, `insights` and `bot_list` blocks, and `send` into `client_hints`) to change them.
-
-## Client Hints
-
-Chromium browsers (Chrome, Edge, Opera, Samsung Internet, Brave...) have frozen their User-Agent: every Windows is "Windows NT 10.0", every Mac "10_15_7", every Android phone "Android 10; K", and the browser version ends in ".0.0.0". The real details moved to `Sec-CH-UA-*` request headers.
-
-Three of them arrive on every HTTPS request, and the package uses them as soon as they're there: the brand (so Brave and Opera are recognised), whether the device is mobile, and the platform. For the rest, ask with the `device.hints` middleware:
-
-```php
-// bootstrap/app.php
-->withMiddleware(function (Middleware $middleware) {
-    $middleware->web(append: \Ruvelo\Device\Http\Middleware\RequestClientHints::class);
-})
+@device('tv', 'console') <p>Use your remote: arrows and OK.</p> @enddevice
 ```
 
-or per route with `->middleware('device.hints')`, or set `DEVICE_CLIENT_HINTS_SEND=true` to have the package append it to the `web` group for you. It's off by default. It sends `Accept-CH`, and browsers include the hints from the next request on: Windows 10 vs 11, the macOS and Android version, the phone model, the full browser version and the form factor. Pass hints to the alias to pick your own: `device.hints:Sec-CH-UA-Model`.
-
-For a response built outside the middleware stack, add the headers yourself:
-
-```php
-use Ruvelo\Device\Http\Middleware\RequestClientHints;
-
-return RequestClientHints::apply(response()->view('home'), ['Sec-CH-UA-Model', 'Sec-CH-UA-Platform-Version']);
-```
-
-What each hint changes:
-
-| Hint | Sent | Gives you |
-|---|---|---|
-| `Sec-CH-UA` | always | The real brand (Brave, Opera, Edge) and major version |
-| `Sec-CH-UA-Mobile`, `-Platform` | always | Phone or tablet on Android; the operating system |
-| `Sec-CH-UA-Platform-Version` | when asked | Windows 11 (`13.0.0` and above) vs 10 (`1.0.0` to `10.0.0`), as [Microsoft documents](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11); the real macOS and Android versions |
-| `Sec-CH-UA-Model` | when asked | The Android model ("Pixel 3 XL") and maker, instead of the reduced "K" |
-| `Sec-CH-UA-Full-Version-List` | when asked | The full browser version ("141.0.7390.66") instead of "141.0.0.0" |
-| `Sec-CH-UA-Form-Factors` | when asked | Tablet, phone or watch |
-| `Sec-CH-UA-Arch`, `-Bitness` | when asked | `$device->architecture` ("x86", "arm") and `$device->bitness` ("64") |
-
-`$device->usedClientHints` tells you whether hints changed the answer.
-
-Good to know:
-
-- Browsers only send hints over HTTPS (and to `localhost`).
-- The first request of a visit only has the three basic hints. List a hint in `client_hints.critical` to have the browser retry that first request with it; that costs a round trip, once.
-- Safari and Firefox don't send Client Hints. For them the User-Agent is still the source, and it hasn't been frozen the same way, except where noted below.
-- If a CDN caches pages that differ by device, add the hints you rely on to the `Vary` header.
+`@mobile` means phones and tablets, as in jenssegers/agent; use `@phone` for phones only. Every directive has `@else…`, `@unless…` and `@end…` forms. To use `$device` in every view, add the `device.share` middleware (`device.share:visitor` names the variable `$visitor`).
 
 ## iPads
 
@@ -313,6 +247,50 @@ php artisan device:update --reset    # delete the download, back to the built-in
 Before anything is stored, the download must match its published SHA-256 checksum (`bots.json.sha256`), be in a format this version reads, have only patterns that compile, and still file Googlebot, GPTBot and ChatGPT-User correctly while leaving Chrome, Safari and Samsung Internet alone. Anything wrong leaves the current list in place and the command exits non-zero. A stored list is used only while it's newer than the one built into the package, so `composer update` always wins, and a missing or damaged file falls back to the built-in list silently.
 
 It never runs by itself: [schedule it](#installation) if you want it. Under Octane or a queue worker, restart the workers after an update; they read the list once.
+
+## Client Hints
+
+Chromium browsers (Chrome, Edge, Opera, Samsung Internet, Brave...) have frozen their User-Agent: every Windows is "Windows NT 10.0", every Mac "10_15_7", every Android phone "Android 10; K", and the browser version ends in ".0.0.0". The real details moved to `Sec-CH-UA-*` request headers.
+
+Three of them arrive on every HTTPS request, and the package uses them as soon as they're there: the brand (so Brave and Opera are recognised), whether the device is mobile, and the platform. For the rest, ask with the `device.hints` middleware:
+
+```php
+// bootstrap/app.php
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->web(append: \Ruvelo\Device\Http\Middleware\RequestClientHints::class);
+})
+```
+
+or per route with `->middleware('device.hints')`, or set `DEVICE_CLIENT_HINTS_SEND=true` to have the package append it to the `web` group for you. It's off by default. It sends `Accept-CH`, and browsers include the hints from the next request on: Windows 10 vs 11, the macOS and Android version, the phone model, the full browser version and the form factor. Pass hints to the alias to pick your own: `device.hints:Sec-CH-UA-Model`.
+
+For a response built outside the middleware stack, add the headers yourself:
+
+```php
+use Ruvelo\Device\Http\Middleware\RequestClientHints;
+
+return RequestClientHints::apply(response()->view('home'), ['Sec-CH-UA-Model', 'Sec-CH-UA-Platform-Version']);
+```
+
+What each hint changes:
+
+| Hint | Sent | Gives you |
+|---|---|---|
+| `Sec-CH-UA` | always | The real brand (Brave, Opera, Edge) and major version |
+| `Sec-CH-UA-Mobile`, `-Platform` | always | Phone or tablet on Android; the operating system |
+| `Sec-CH-UA-Platform-Version` | when asked | Windows 11 (`13.0.0` and above) vs 10 (`1.0.0` to `10.0.0`), as [Microsoft documents](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/how-to-detect-win11); the real macOS and Android versions |
+| `Sec-CH-UA-Model` | when asked | The Android model ("Pixel 3 XL") and maker, instead of the reduced "K" |
+| `Sec-CH-UA-Full-Version-List` | when asked | The full browser version ("141.0.7390.66") instead of "141.0.0.0" |
+| `Sec-CH-UA-Form-Factors` | when asked | Tablet, phone or watch |
+| `Sec-CH-UA-Arch`, `-Bitness` | when asked | `$device->architecture` ("x86", "arm") and `$device->bitness` ("64") |
+
+`$device->usedClientHints` tells you whether hints changed the answer.
+
+Good to know:
+
+- Browsers only send hints over HTTPS (and to `localhost`).
+- The first request of a visit only has the three basic hints. List a hint in `client_hints.critical` to have the browser retry that first request with it; that costs a round trip, once.
+- Safari and Firefox don't send Client Hints. For them the User-Agent is still the source, and it hasn't been frozen the same way, except where noted below.
+- If a CDN caches pages that differ by device, add the hints you rely on to the `Vary` header.
 
 ## Verifying bots
 
@@ -517,22 +495,6 @@ $panel->widgets([InsightsWidget::class]);
 
 It shows humans, bots, AI bots and search engines over the last 7 days, each with a daily sparkline. Extend it and set `protected int $days = 30;` for another range.
 
-## Blade
-
-```blade
-@mobile
-    <a href="/app">Get the app</a>
-@elsebot
-    {{-- crawlers get the plain page --}}
-@else
-    <a href="/download">Download for desktop</a>
-@endmobile
-
-@device('tv', 'console') <p>Use your remote: arrows and OK.</p> @enddevice
-```
-
-`@mobile` means phones and tablets, as in jenssegers/agent; use `@phone` for phones only. Every directive has `@else…`, `@unless…` and `@end…` forms. To use `$device` in every view, add the `device.share` middleware (`device.share:visitor` names the variable `$visitor`).
-
 ## For developers
 
 ### PHP API
@@ -660,6 +622,87 @@ Found a User-Agent it gets wrong? [Open an issue](https://github.com/Ruvelo/lara
 ### Laravel Boost
 
 If your app uses [Laravel Boost](https://laravel.com/docs/boost), `php artisan boost:install` picks up this package's guidelines, so your coding agent uses `$request->device()` instead of hand-written User-Agent regexes, branches on bot categories rather than names, and uses the test User-Agents.
+
+## Requirements
+
+| Laravel | PHP | Tested in CI |
+|---|---|---|
+| 12 (12.4.1+) | 8.3, 8.4, 8.5 | yes |
+| 13 | 8.3, 8.4, 8.5 | yes |
+
+Bot verification needs no extension: `device:sync-bot-ranges` needs outbound HTTPS to the operators' sites, and the optional DNS checks use PHP's own resolver.
+
+Optional, only for the [Insights dashboards](#integrations-pulse-and-filament): Laravel Pulse 1.4+ and Filament 4.14+ or 5 (`filament/widgets`). Neither is required; the classes that use them are only loaded when you do.
+
+<a id="installation"></a>
+
+## Scheduled commands
+
+`composer require ruvelo/laravel-device` is all device detection needs: the package registers itself. Two optional features use a scheduled command:
+
+```php
+// routes/console.php
+use Illuminate\Support\Facades\Schedule;
+
+// Refresh the bot operators' IP ranges, for Device::bot()->isVerified() (and verified/unverified counts in Insights)
+Schedule::command('device:sync-bot-ranges')->weekly();
+
+// If you want it: pick up new bots between package releases (it never runs on its own)
+Schedule::command('device:update')->daily();
+```
+
+Run `php artisan device:sync-bot-ranges` once now, so verification works before the first scheduled run. With `DEVICE_INSIGHTS_DRIVER=database`, Insights also needs its table: `php artisan vendor:publish --tag=device-migrations && php artisan migrate`.
+
+<a id="configuration"></a>
+
+## Configuration reference
+
+Everything works without configuration. To change the defaults:
+
+```
+php artisan vendor:publish --tag=device-config
+```
+
+| Key | Default | |
+|---|---|---|
+| `client_hints.read` | `true` (`DEVICE_CLIENT_HINTS`) | Use `Sec-CH-UA-*` headers when the browser sends them |
+| `client_hints.send` | `false` (`DEVICE_CLIENT_HINTS_SEND`) | Append the `device.hints` middleware to the `web` group, so every page asks for the hints in `request` |
+| `client_hints.request` | platform version, model, full version list, form factors | What the `device.hints` middleware asks for. Add `Sec-CH-UA-Arch` and `Sec-CH-UA-Bitness` for `$device->architecture` and `bitness` |
+| `client_hints.critical` | `[]` | Hints to also send as `Critical-CH`: the browser retries the first request with them |
+| `insights.enabled` | `false` (`DEVICE_INSIGHTS`) | Count visits per day by category. See [Insights](#insights-whats-visiting) |
+| `insights.middleware_groups` | `['web']` | Groups the `device.insights` middleware is appended to when enabled; `[]` to add it to routes yourself |
+| `insights.driver` | `cache` (`DEVICE_INSIGHTS_DRIVER`) | `cache` (one counter per day and bucket) or `database` (one small table; publish the migration) |
+| `insights.cache_store` | `null` (`DEVICE_INSIGHTS_CACHE_STORE`) | Cache store for the counters; the default store when null |
+| `insights.connection` | `null` (`DEVICE_INSIGHTS_DB_CONNECTION`) | Database connection for the `database` driver; the default when null |
+| `insights.table` | `device_insights` | Table for the `database` driver |
+| `insights.sample_rate` | `1.0` (`DEVICE_INSIGHTS_SAMPLE_RATE`) | Share of requests counted. At `0.1`, one request in ten is counted, ten times over |
+| `insights.keep_days` | `90` | Counters older than this expire (cache) or are deleted now and then (database) |
+| `insights.verify_bots` | `true` | Split bot counts into verified and unverified with [bot verification](#verifying-bots), once ranges are synced or DNS is on |
+| `bot_list.path` | `storage/app/device/bots.json` (`DEVICE_BOT_LIST_PATH`) | Where `device:update` stores the downloaded list; `null` ignores downloaded lists |
+| `bot_list.url` | this repository's `resources/bots.json` on `main` (`DEVICE_BOT_LIST_URL`) | Where `device:update` downloads from (https only; the checksum is read from the same URL plus `.sha256`) |
+| `bot_list.timeout` | `10` | Seconds before a download gives up |
+| `cache.store` | `null` (`DEVICE_CACHE_STORE`) | A cache store to share answers between requests; memory only when null |
+| `cache.ttl` | one week | How long cached answers live |
+| `ipad_cookie` | `device_ipad` | The cookie `@detectIpad` sets; `null` turns it off |
+| `max_length` | `1000` | Longer User-Agents are cut before parsing |
+| `blade_directives` | `true` | Register `@mobile` and friends |
+| `request_macro` | `true` | Register `$request->device()` and `$request->bot()` |
+| `bots.verification.ranges_path` | `null` (`DEVICE_BOT_RANGES_PATH`) | Where `device:sync-bot-ranges` stores the ranges; `storage/app/device-bot-ranges.php` when null |
+| `bots.verification.dns` | `false` (`DEVICE_BOT_DNS`) | Also verify by reverse + forward DNS. Lookups block, so they are cached |
+| `bots.verification.dns_cache_store` | `null` | Cache store for DNS answers; the default store when null |
+| `bots.verification.dns_cache_ttl` | one day | How long DNS answers are cached |
+| `bots.verification.timeout` | `15` | Seconds per file when syncing ranges |
+| `ai.policies` | everything `allow` | Policy per bot category: `ai-crawler`, `ai-search`, `ai-assistant`, `search`, any other category, and `others` for the rest. `allow`, `block`, `throttle` or `throttle:30` |
+| `ai.bots` | `[]` | Policies by bot name, overriding the category: `['GPTBot' => 'block']` |
+| `ai.only_verified` | `false` | Block bots that fail verification: `true` for every category, or a list such as `['search', 'ai-crawler']` |
+| `ai.throttle` | `60` | Requests a minute for a plain `throttle`, counted per bot |
+| `ai.except` | `['robots.txt', 'llms.txt']` | Paths the middleware never blocks |
+| `ai.routes` | `false` | Serve `/robots.txt` and `/llms.txt` from these rules |
+| `ai.robots.disallow` | `[]` | Paths to disallow for `User-agent: *` in the generated robots.txt |
+| `ai.robots.sitemap` | `null` | A sitemap URL (or a list) to add to it |
+| `ai.llms.title`, `ai.llms.description`, `ai.llms.sections` | app name, none, a link to the home page | The generated llms.txt |
+
+If you published the config before this release, the new top-level keys still apply with their defaults: Laravel merges the package's config under yours. Publish again (or copy the `bots`, `ai`, `insights` and `bot_list` blocks, and `send` into `client_hints`) to change them.
 
 ## Upgrading
 
