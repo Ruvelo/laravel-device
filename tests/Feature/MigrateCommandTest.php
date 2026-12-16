@@ -104,8 +104,12 @@ final class MigrateCommandTest extends TestCase
 
     public function test_it_rewrites_the_app_and_points_out_what_to_check(): void
     {
+        // Laravel 12 credits each line of output to the first expectation it
+        // contains: no expectation may be part of a later one, so this one
+        // takes the "To rewrite" row (path, then dots), not the findings'
+        // HomeController.php:11.
         $this->artisan('device:migrate --force')
-            ->expectsOutputToContain('app/Http/Controllers/HomeController.php')
+            ->expectsOutputToContain('app/Http/Controllers/HomeController.php .')
             ->expectsOutputToContain('old service provider removed')
             ->expectsOutputToContain('app/Grouped.php:3')
             ->expectsOutputToContain('Still mentions Jenssegers\Agent')
