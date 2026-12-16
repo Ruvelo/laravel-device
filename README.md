@@ -137,16 +137,28 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 - **Blade directives**: `@mobile`, `@phone`, `@tablet`, `@desktop`, `@bot`, `@device('tv', 'console')`, each with its `@else` and `@unless` forms.
 - **Fast**: about 50 µs to parse a new User-Agent, and each answer is remembered for the rest of the process (or in your cache store, if you like).
 - **Small**: one runtime dependency, [Mobile Detect](https://github.com/serbanghita/Mobile-Detect), for the long tail of phones and tablets.
-- **Drop-in for jenssegers/agent**: `Ruvelo\Device\Agent`, the `Agent` facade and alias, magic `isIphone()` methods and all.
+- **Drop-in for jenssegers/agent**: `Ruvelo\Device\Agent`, the `Agent` facade and alias, magic `isIphone()` methods and all, and `vendor/bin/device-migrate` to [move an app over](#moving-from-jenssegersagent) in one command.
 
 ## Moving from jenssegers/agent
 
-This package is the maintained successor to [jenssegers/agent](https://github.com/jenssegers/agent), which has had no release since June 2020. The `Agent` class keeps its method names and answers, so switching is a change of import.
+This package is the maintained successor to [jenssegers/agent](https://github.com/jenssegers/agent), which has had no release since June 2020. The `Agent` class keeps its method names and answers, so switching is a change of import, and one command makes it:
 
-```diff
-- composer require jenssegers/agent
-+ composer remove jenssegers/agent && composer require ruvelo/laravel-device
+```bash
+composer remove jenssegers/agent --no-scripts
+composer require ruvelo/laravel-device --no-scripts
+vendor/bin/device-migrate
+composer dump-autoload
 ```
+
+`device-migrate` rewrites `Jenssegers\Agent\Agent` and `Jenssegers\Agent\Facades\Agent` wherever your PHP and Blade files name them (imports, `new`, `::class`, `@inject`, docblocks, the alias in `config/app.php`), and takes `Jenssegers\Agent\AgentServiceProvider` out of `bootstrap/providers.php` or `config/app.php`. It lists the files first and asks before writing; `--dry-run` only lists them, `--path=app` limits it to some directories. Then it points at the lines worth a look:
+
+- calls whose answers [changed on purpose](#what-changed-on-purpose), such as `isChrome()`;
+- `Jaybizzle\CrawlerDetect` and `Mobile_Detect`, which came with jenssegers/agent's own dependencies and leave with it;
+- anything it couldn't rewrite, such as a grouped `use Jenssegers\Agent\{...}`.
+
+Why the order and `--no-scripts`: the two packages can't be installed together (jenssegers/agent needs Mobile Detect 2, this package Mobile Detect 4), and an app that still names the old provider can't boot once it's gone, so `php artisan` can't run until the references are fixed. `vendor/bin/device-migrate` doesn't boot Laravel; `composer dump-autoload` then runs the usual `package:discover`. If the app boots fine, `php artisan device:migrate` does the same. If another package you use requires jenssegers/agent, Composer will refuse to install this one next to it: `composer why jenssegers/agent` names it.
+
+By hand, it's this:
 
 ```diff
 - use Jenssegers\Agent\Agent;
@@ -175,7 +187,7 @@ The package registers the `Agent` alias too, so `Agent::isMobile()` in Blade kee
 | `setUserAgent()`, `setHttpHeaders()`, `getUserAgent()` | Same | `Device::fromUserAgent($ua, $headers)` |
 | | `toDevice()` | the typed object for this agent |
 
-What changed, on purpose:
+#### What changed, on purpose
 
 - **Browser checks are exact.** `isChrome()` is false on Edge, Opera, Samsung Internet and Brave; `isSafari()` is false on Chrome. `browser()` names Samsung Internet, Yandex, DuckDuckGo and the in-app browsers instead of calling them Chrome or Safari.
 - **iPads asking for desktop sites** are tablets when the browser gives it away (Chrome, Firefox and Edge for iPad say so), and with [`@detectIpad`](#ipads).
@@ -572,6 +584,7 @@ For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`. When the brow
 | `device:robots` | Prints robots.txt rules from the `ai` config; `--llms` for the llms.txt stub, `--write` (and `--force`, `--path=`) to write the file |
 | `device:report {--days=7} {--json}` | Prints the Insights counters, one row per day |
 | `device:update {--url=} {--force} {--status} {--reset}` | Downloads, checks and stores the latest bot list |
+| `device:migrate {--dry-run} {--force} {--path=*}` | Moves the app from jenssegers/agent: rewrites class names, removes the old provider, points out what to check. Also `vendor/bin/device-migrate`, which runs without booting Laravel |
 
 ### Events and exceptions
 

@@ -41,6 +41,9 @@
         "laravel/pulse": "Shows the Insights counters on your Pulse dashboard (<livewire:device.insights />).",
         "filament/widgets": "Shows the Insights counters in a Filament panel (Ruvelo\\Device\\Integrations\\Filament\\InsightsWidget)."
     },
+    "bin": [
+        "bin/device-migrate"
+    ],
     "autoload": {
         "psr-4": {
             "Ruvelo\\Device\\": "src/"
