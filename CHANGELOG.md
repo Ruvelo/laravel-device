@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `vendor/bin/device-migrate` and `php artisan device:migrate` move an app from jenssegers/agent: they rewrite `Jenssegers\Agent\Agent` and `Jenssegers\Agent\Facades\Agent` in PHP and Blade files (imports, `new`, `::class`, `@inject`, docblocks, the `config/app.php` alias), remove `Jenssegers\Agent\AgentServiceProvider` from provider lists, and point out the calls whose answers changed on purpose (`isChrome()`, `isSafari()`, `isDesktop()`, `deviceType()`, `browser()`, `robot()`), `Jaybizzle\CrawlerDetect` and `Mobile_Detect` uses that came with jenssegers/agent's dependencies, and anything left to change by hand. `--dry-run`, `--path=` and `--force`. The bin script doesn't boot Laravel, so it works while the app still names the old provider.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

@@ -56,6 +56,8 @@ Middleware aliases: `device.share` shares `$device` with every view; `device.hin
 
 ### Code written for jenssegers/agent
 
+Run `vendor/bin/device-migrate --dry-run`, then `vendor/bin/device-migrate --force`, rather than editing by hand: it rewrites the class names, removes `Jenssegers\Agent\AgentServiceProvider` from provider lists, and lists the lines to check (it doesn't boot Laravel, so it works while the app can't). Then act on what it lists: require `jaybizzle/crawler-detect` if the app uses it directly, and check comparisons against `browser()` and `isChrome()`.
+
 Change `Jenssegers\Agent\Agent` to `Ruvelo\Device\Agent` (and the facade to `Ruvelo\Device\Facades\Agent`); everything else keeps working, including magic `isIphone()`/`isAndroidOS()` calls. Browser checks are exact: `isChrome()` is false on Edge, Opera and Samsung Internet. Get the typed object with `$agent->toDevice()`.
 
 ### Tests

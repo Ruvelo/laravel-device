@@ -1,0 +1,58 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Moves an app from jenssegers/agent to ruvelo/laravel-device, without
+ * booting Laravel: run it from the project's root once jenssegers/agent is
+ * removed and this package required. `php artisan device:migrate` does the
+ * same when the app boots.
+ */
+
+declare(strict_types=1);
+
+use Ruvelo\Device\Migration\AgentMigrator;
+use Ruvelo\Device\Migration\Runner;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\SingleCommandApplication;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+$autoloaded = false;
+
+foreach ([$GLOBALS['_composer_autoload_path'] ?? null, __DIR__.'/../../../autoload.php', __DIR__.'/../vendor/autoload.php'] as $autoload) {
+    if (is_string($autoload) && is_file($autoload)) {
+        require $autoload;
+        $autoloaded = true;
+
+        break;
+    }
+}
+
+if (! $autoloaded) {
+    fwrite(STDERR, "Composer's autoloader wasn't found. Run this as vendor/bin/device-migrate from your project's root.\n");
+
+    exit(1);
+}
+
+(new SingleCommandApplication)
+    ->setName('device-migrate')
+    ->setDescription('Move this app from jenssegers/agent to ruvelo/laravel-device: rewrite its class names and point out the answers that changed.')
+    ->addOption('path', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Only these files or directories, from the project root (default: everything but vendor, node_modules and storage)')
+    ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show what would change, and write nothing')
+    ->addOption('force', null, InputOption::VALUE_NONE, 'Rewrite without asking')
+    ->setCode(function (InputInterface $input, OutputInterface $output): int {
+        $root = getcwd();
+
+        if ($root === false || ! is_file($root.'/composer.json')) {
+            $output->writeln("<error>Run this from your project's root, where composer.json is.</error>");
+
+            return 1;
+        }
+
+        $paths = array_values(array_filter((array) $input->getOption('path'), fn (mixed $path): bool => is_string($path) && $path !== ''));
+
+        return (new Runner(new AgentMigrator($root, $paths)))
+            ->run(new SymfonyStyle($input, $output), (bool) $input->getOption('dry-run'), (bool) $input->getOption('force'));
+    })
+    ->run();
