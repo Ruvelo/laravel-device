@@ -53,6 +53,6 @@ if (! $autoloaded) {
         $paths = array_values(array_filter((array) $input->getOption('path'), fn (mixed $path): bool => is_string($path) && $path !== ''));
 
         return (new Runner(new AgentMigrator($root, $paths)))
-            ->run(new SymfonyStyle($input, $output), (bool) $input->getOption('dry-run'), (bool) $input->getOption('force'));
+            ->run($input, new SymfonyStyle($input, $output), (bool) $input->getOption('dry-run'), (bool) $input->getOption('force'));
     })
     ->run();

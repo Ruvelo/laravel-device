@@ -171,6 +171,17 @@ final class MigrateCommandTest extends TestCase
         $this->assertSame($before, $this->read('bootstrap/providers.php'));
     }
 
+    public function test_without_an_answer_it_writes_nothing(): void
+    {
+        $before = $this->read('bootstrap/providers.php');
+
+        $this->artisan('device:migrate --no-interaction')
+            ->expectsOutputToContain('Nothing written: no one answered (no terminal, or --no-interaction). Run it again with --force to rewrite 4 files.')
+            ->assertFailed();
+
+        $this->assertSame($before, $this->read('bootstrap/providers.php'));
+    }
+
     public function test_it_can_be_limited_to_some_paths(): void
     {
         $this->artisan('device:migrate --force --path=config --path=bootstrap/providers.php')
@@ -206,6 +217,27 @@ final class MigrateCommandTest extends TestCase
         $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput().$process->getOutput());
         $this->assertStringContainsString('Rewrote 4 files.', $process->getOutput());
         $this->assertStringNotContainsString('Jenssegers', $this->read('bootstrap/providers.php'));
+    }
+
+    public function test_the_bin_script_writes_nothing_without_a_terminal_unless_forced(): void
+    {
+        // No terminal and nothing on stdin: Symfony falls back to the
+        // question's default, "yes", which must not count as an answer.
+        $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/bin/device-migrate'], $this->project);
+        $process->run();
+
+        $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput().$process->getOutput());
+        $this->assertStringContainsString('Run it again with --force to rewrite 4 files.', $process->getOutput());
+        $this->assertStringContainsString('Jenssegers', $this->read('bootstrap/providers.php'));
+    }
+
+    public function test_the_bin_script_takes_a_piped_answer(): void
+    {
+        $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/bin/device-migrate'], $this->project, input: "yes\n");
+        $process->run();
+
+        $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput().$process->getOutput());
+        $this->assertStringContainsString('Rewrote 4 files.', $process->getOutput());
     }
 
     public function test_the_bin_script_wants_the_project_root(): void

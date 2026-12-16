@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device\Migration;
 
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Console\Terminal;
 
@@ -23,7 +24,7 @@ final class Runner
 
     public function __construct(private readonly AgentMigrator $migrator) {}
 
-    public function run(SymfonyStyle $io, bool $dryRun = false, bool $force = false): int
+    public function run(InputInterface $input, SymfonyStyle $io, bool $dryRun = false, bool $force = false): int
     {
         $plan = $this->migrator->plan();
 
@@ -80,11 +81,30 @@ final class Runner
             return 0;
         }
 
-        if (! $force && ! $io->confirm("Rewrite {$files}?", true)) {
-            $io->writeln('  Nothing written.');
-            $io->newLine();
+        if (! $force) {
+            $asked = $input->isInteractive();
+            $confirmed = $asked && $io->confirm("Rewrite {$files}?", true);
 
-            return 0;
+            // Without a terminal, Symfony takes the question's default as the
+            // answer, then turns the input non-interactive: that's no one
+            // saying yes, so write nothing, and fail where CI will see it.
+            if (! $input->isInteractive()) {
+                if ($asked) {
+                    $io->newLine(); // off the prompt's line
+                }
+
+                $io->writeln("  Nothing written: no one answered (no terminal, or --no-interaction). Run it again with --force to rewrite {$files}.");
+                $io->newLine();
+
+                return 1;
+            }
+
+            if (! $confirmed) {
+                $io->writeln('  Nothing written.');
+                $io->newLine();
+
+                return 0;
+            }
         }
 
         $this->migrator->apply($plan);

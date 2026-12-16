@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device\Tests\Unit;
 
+use Illuminate\Filesystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ruvelo\Device\Migration\AgentMigrator;
+use Ruvelo\Device\Migration\Finding;
 
 final class AgentMigratorTest extends TestCase
 {
@@ -88,5 +90,52 @@ final class AgentMigratorTest extends TestCase
 
         $this->assertSame("return [\r\n    A::class,\r\n];\r\n", $contents);
         $this->assertSame(1, $providers);
+    }
+
+    public function test_it_points_out_is_calls_whose_answers_changed(): void
+    {
+        $root = sys_get_temp_dir().'/device-migrate-'.bin2hex(random_bytes(6));
+        mkdir($root.'/app', 0777, true);
+        file_put_contents($root.'/composer.json', '{}');
+        file_put_contents($root.'/app/Checks.php', <<<'PHP'
+            <?php
+
+            use Jenssegers\Agent\Agent;
+
+            function checks(Agent $agent, string $key): array
+            {
+                return [
+                    $agent->is('Chrome') || $agent->isChrome(),
+                    $agent->is("safari"),
+                    $agent->is( 'Mozilla' ) || Agent::isMozilla(),
+                    $agent->is('mobile') || $agent->is('desktop'),
+                    $agent->isTV() && $agent->isWatch(),
+                    $agent->is('bot'),
+                    $agent->is('Firefox') || $agent->is('iPhone') || $agent->is('console') || $agent->isConsole(),
+                    $agent->isMobile() || $agent->isRobot() || $agent->isTablet() || $agent->isPhone(),
+                    $agent->is($key) || $agent->isset(),
+                ];
+            }
+
+            PHP);
+
+        try {
+            $findings = (new AgentMigrator($root))->plan()->findings(Finding::BEHAVIOUR);
+        } finally {
+            (new Filesystem)->deleteDirectory($root);
+        }
+
+        $this->assertSame([
+            [8, "is('Chrome') is false on Edge, Opera, Samsung Internet and Brave now; jenssegers/agent said true."],
+            [8, 'isChrome() is false on Edge, Opera, Samsung Internet and Brave now; jenssegers/agent said true.'],
+            [9, 'is("safari") is false on Chrome and other browsers that mention Safari in their User-Agent now.'],
+            [10, "is('Mozilla') is true only for a browser named Mozilla now; jenssegers/agent said true for almost every User-Agent."],
+            [10, 'isMozilla() is true only for a browser named Mozilla now; jenssegers/agent said true for almost every User-Agent.'],
+            [11, "is('mobile') answers for the device type now; jenssegers/agent had no rule by that name, so it always said false."],
+            [11, "is('desktop') answers for the device type now; jenssegers/agent had no rule by that name, so it always said false."],
+            [12, 'isTV() is true for more TVs now (Samsung, LG, Fire TV, Android TV); jenssegers/agent only knew HbbTV and Sony\'s.'],
+            [12, 'isWatch() answers for Wear OS and Galaxy Watch now; jenssegers/agent only knew the 2013 Galaxy Gear.'],
+            [13, "is('bot') is true for more bots now (GPTBot, Applebot, DuckDuckBot...), from this package's bot list."],
+        ], array_map(fn (Finding $finding): array => [$finding->line, $finding->message], $findings));
     }
 }

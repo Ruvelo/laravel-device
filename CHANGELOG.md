@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `vendor/bin/device-migrate` and `php artisan device:migrate` rewrote files without being asked when no one could answer (no terminal, or `--no-interaction`), because Symfony then takes the question's default, "yes". They now write nothing and exit with 1 unless `--force` is given. An answer piped in still counts.
+- The migration now also points out the `is()` calls whose answers changed: `is('Chrome')`, `is('Safari')` and `is('Mozilla')`, which jenssegers/agent answered by searching the User-Agent for the word; `is('mobile')`, `is('desktop')`, `is('tablet')`, `is('phone')`, `is('robot')` and `is('wearable')`, which it always answered false; `is('tv')`, `is('watch')` and `is('bot')`; and the magic `isMozilla()`, `isTv()`, `isWatch()`, `isWearable()` and `isBot()`.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

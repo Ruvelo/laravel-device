@@ -150,9 +150,9 @@ vendor/bin/device-migrate
 composer dump-autoload
 ```
 
-`device-migrate` rewrites `Jenssegers\Agent\Agent` and `Jenssegers\Agent\Facades\Agent` wherever your PHP and Blade files name them (imports, `new`, `::class`, `@inject`, docblocks, the alias in `config/app.php`), and takes `Jenssegers\Agent\AgentServiceProvider` out of `bootstrap/providers.php` or `config/app.php`. It lists the files first and asks before writing; `--dry-run` only lists them, `--path=app` limits it to some directories. Then it points at the lines worth a look:
+`device-migrate` rewrites `Jenssegers\Agent\Agent` and `Jenssegers\Agent\Facades\Agent` wherever your PHP and Blade files name them (imports, `new`, `::class`, `@inject`, docblocks, the alias in `config/app.php`), and takes `Jenssegers\Agent\AgentServiceProvider` out of `bootstrap/providers.php` or `config/app.php`. It lists the files first and asks before writing; `--dry-run` only lists them, `--path=app` limits it to some directories. Where no one can answer (CI, a script, `--no-interaction`), pass `--force`: without it, it writes nothing and exits with 1. Then it points at the lines worth a look:
 
-- calls whose answers [changed on purpose](#what-changed-on-purpose), such as `isChrome()`;
+- calls whose answers [changed on purpose](#what-changed-on-purpose), such as `isChrome()`, `is('Chrome')` or `is('mobile')`;
 - `Jaybizzle\CrawlerDetect` and `Mobile_Detect`, which came with jenssegers/agent's own dependencies and leave with it;
 - anything it couldn't rewrite, such as a grouped `use Jenssegers\Agent\{...}`.
 
@@ -189,9 +189,10 @@ The package registers the `Agent` alias too, so `Agent::isMobile()` in Blade kee
 
 #### What changed, on purpose
 
-- **Browser checks are exact.** `isChrome()` is false on Edge, Opera, Samsung Internet and Brave; `isSafari()` is false on Chrome. `browser()` names Samsung Internet, Yandex, DuckDuckGo and the in-app browsers instead of calling them Chrome or Safari.
+- **Browser checks are exact.** `isChrome()` and `is('Chrome')` are false on Edge, Opera, Samsung Internet and Brave; `isSafari()` and `is('Safari')` are false on Chrome; `is('Mozilla')` is no longer true for every browser. `browser()` names Samsung Internet, Yandex, DuckDuckGo and the in-app browsers instead of calling them Chrome or Safari.
 - **iPads asking for desktop sites** are tablets when the browser gives it away (Chrome, Firefox and Edge for iPad say so), and with [`@detectIpad`](#ipads).
 - **TVs, consoles and watches** are no longer desktops. `deviceType()` calls them "other".
+- **`is()` knows device types.** `is('mobile')`, `is('desktop')`, `is('tablet')`, `is('phone')`, `is('robot')` and `is('wearable')` answer for the type; jenssegers/agent had no rules by those names, so it always said false. `is('tv')`, `is('watch')` and `is('bot')` use this package's detection instead of Mobile Detect 2's short patterns.
 - **Robots** come from this package's own list instead of [jaybizzle/crawler-detect](https://github.com/JayBizzle/Crawler-Detect). It's shorter but current, and sorted into categories; anything calling itself a bot, crawler or spider is still caught. If you depended on an obscure crawler being named, check `robot()` for it.
 - **Client Hints** are read when the browser sends them.
 - **One Agent per request**, so it's safe under Octane.

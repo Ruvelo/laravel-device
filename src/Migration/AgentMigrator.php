@@ -47,13 +47,44 @@ final class AgentMigrator
 
     /** @var array<string, string> Method => what changed. */
     private const CHANGED_ANSWERS = [
-        'isChrome' => 'isChrome() is false on Edge, Opera, Samsung Internet and Brave now; jenssegers/agent said true.',
-        'isSafari' => 'isSafari() is false on Chrome and other browsers that mention Safari in their User-Agent now.',
         'isDesktop' => 'isDesktop() is false on TVs, consoles and watches now.',
         'deviceType' => 'deviceType() answers "other" for TVs, consoles and watches, which used to be "desktop".',
         'browser' => 'browser() names Samsung Internet, Brave, Yandex Browser, DuckDuckGo and in-app browsers, which used to be "Chrome" or "Safari".',
         'robot' => 'robot() names come from this package\'s bot list, not crawler-detect\'s: check the names you compare it to.',
     ];
+
+    private const NO_RULE = '%s answers for the device type now; jenssegers/agent had no rule by that name, so it always said false.';
+
+    /**
+     * is() keys, lower case, whose answers changed, and what changed (%s is
+     * the call). Measured against jenssegers/agent 2.6.4: the keys left out,
+     * such as Edge, Firefox, iOS, iPhone or console, answer as they did.
+     *
+     * @var array<string, string>
+     */
+    private const CHANGED_KEYS = [
+        'chrome' => '%s is false on Edge, Opera, Samsung Internet and Brave now; jenssegers/agent said true.',
+        'safari' => '%s is false on Chrome and other browsers that mention Safari in their User-Agent now.',
+        'mozilla' => '%s is true only for a browser named Mozilla now; jenssegers/agent said true for almost every User-Agent.',
+        'desktop' => self::NO_RULE,
+        'mobile' => self::NO_RULE,
+        'tablet' => self::NO_RULE,
+        'phone' => self::NO_RULE,
+        'robot' => self::NO_RULE,
+        'wearable' => self::NO_RULE,
+        'bot' => '%s is true for more bots now (GPTBot, Applebot, DuckDuckBot...), from this package\'s bot list.',
+        'tv' => '%s is true for more TVs now (Samsung, LG, Fire TV, Android TV); jenssegers/agent only knew HbbTV and Sony\'s.',
+        'watch' => '%s answers for Wear OS and Galaxy Watch now; jenssegers/agent only knew the 2013 Galaxy Gear.',
+    ];
+
+    /** jenssegers/agent's own is-methods: isMobile() and the like were never is('mobile'). */
+    private const REAL_IS_METHODS = ['desktop', 'mobile', 'tablet', 'phone', 'robot'];
+
+    /** is('Chrome'): the quote, then the key. */
+    private const IS_CALL = '#(?:->|::)\s*is\s*\(\s*([\'"])([\w ]+)\1\s*[,)]#';
+
+    /** The magic isChrome(), isTv()...: what follows "is". */
+    private const MAGIC_IS_CALL = '#(?:->|::)\s*is([A-Za-z]+)\s*\(#';
 
     /**
      * @param  string  $basePath  The project's root: where composer.json is
@@ -186,9 +217,47 @@ final class AgentMigrator
                     $findings[] = new Finding($path, $index + 1, $message, Finding::BEHAVIOUR);
                 }
             }
+
+            foreach (self::changedIsCalls($line) as $message) {
+                $findings[] = new Finding($path, $index + 1, $message, Finding::BEHAVIOUR);
+            }
         }
 
         return $findings;
+    }
+
+    /**
+     * What changed for each is('...') and magic is-method on this line, in
+     * the order they're written.
+     *
+     * @return list<string>
+     */
+    private static function changedIsCalls(string $line): array
+    {
+        $calls = [];
+
+        preg_match_all(self::IS_CALL, $line, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($matches as $match) {
+            $key = strtolower(trim($match[2][0]));
+
+            if (isset(self::CHANGED_KEYS[$key])) {
+                $quote = $match[1][0];
+                $calls[$match[0][1]] = sprintf(self::CHANGED_KEYS[$key], "is({$quote}".trim($match[2][0])."{$quote})");
+            }
+        }
+
+        preg_match_all(self::MAGIC_IS_CALL, $line, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($matches as $match) {
+            $key = strtolower($match[1][0]);
+
+            if (isset(self::CHANGED_KEYS[$key]) && ! in_array($key, self::REAL_IS_METHODS, true)) {
+                $calls[$match[0][1]] = sprintf(self::CHANGED_KEYS[$key], "is{$match[1][0]}()");
+            }
+        }
+
+        ksort($calls);
+
+        return array_values($calls);
     }
 
     /** @return iterable<string> */
