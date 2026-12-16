@@ -26,6 +26,6 @@ final class MigrateCommand extends Command
         $paths = array_values(array_filter((array) $this->option('path'), fn (mixed $path): bool => is_string($path) && $path !== ''));
 
         return (new Runner(new AgentMigrator($this->laravel->basePath(), $paths)))
-            ->run($this->output, (bool) $this->option('dry-run'), (bool) $this->option('force'));
+            ->run($this->input, $this->output, (bool) $this->option('dry-run'), (bool) $this->option('force'));
     }
 }

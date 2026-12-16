@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-16
+
+### Fixed
+
+- `vendor/bin/device-migrate` and `php artisan device:migrate` rewrote files without being asked when no one could answer (no terminal, or `--no-interaction`), because Symfony then takes the question's default, "yes". They now write nothing and exit with 1 unless `--force` is given. An answer piped in still counts.
+- The migration now also points out the `is()` calls whose answers changed: `is('Chrome')`, `is('Safari')` and `is('Mozilla')`, which jenssegers/agent answered by searching the User-Agent for the word; `is('mobile')`, `is('desktop')`, `is('tablet')`, `is('phone')`, `is('robot')` and `is('wearable')`, which it always answered false; `is('tv')`, `is('watch')` and `is('bot')`; and the magic `isMozilla()`, `isTv()`, `isWatch()`, `isWearable()` and `isBot()`.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
@@ -63,7 +70,8 @@ First release.
 - `InvalidDeviceType` and `UnknownMethod` exceptions, both implementing `DeviceException`.
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 
-[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/Ruvelo/laravel-device/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-device/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-device/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Ruvelo/laravel-device/releases/tag/v1.0.0
