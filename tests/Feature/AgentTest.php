@@ -129,6 +129,23 @@ final class AgentTest extends TestCase
         $this->assertTrue($this->agent(UserAgents::PLAYSTATION)->isConsole());
     }
 
+    public function test_samsung_tvs_name_their_browser(): void
+    {
+        // jenssegers/agent called it Safari; since 2020 the User-Agent names no browser at all.
+        $tv = $this->agent('Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36');
+
+        $this->assertSame('Tizen Browser', $tv->browser());
+        $this->assertSame('7.0', $tv->version('Tizen Browser'));
+        $this->assertSame('Tizen', $tv->platform());
+        $this->assertFalse($tv->isSafari());
+        $this->assertFalse($tv->isDesktop());
+        $this->assertTrue($tv->isTizenBrowser());
+
+        $older = $this->agent('Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.0 TV Safari/537.36');
+        $this->assertSame('Tizen Browser', $older->browser());
+        $this->assertSame('5.0', $older->version('Tizen Browser'));
+    }
+
     public function test_methods_take_another_user_agent(): void
     {
         $agent = $this->agent(UserAgents::FIREFOX_WINDOWS);

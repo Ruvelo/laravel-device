@@ -118,6 +118,7 @@ class Agent
         'Silk' => 'Silk/[VER]',
         'Huawei Browser' => 'HuaweiBrowser/[VER]',
         'MIUI Browser' => 'MiuiBrowser/[VER]',
+        'Tizen Browser' => ['Tizen.*?\(KHTML, like Gecko\) [\d.]+/[VER]', 'Tizen.*?Version/[VER]'],
         'Headless Chrome' => 'HeadlessChrome/[VER]',
         'Android WebView' => 'Chrome/[VER]',
         'Chromium' => 'Chromium/[VER]',

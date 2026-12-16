@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-16
+
+### Fixed
+
+- Samsung TVs from 2020 on (Tizen 5.5 and later) had no browser: their User-Agent gives the Chromium version and the Tizen version ("94.0.4606.31/7.0") and no browser name. They're now `Tizen Browser`, versioned like the TV's Tizen, on the Blink engine at that Chromium version. jenssegers/agent called them Safari.
+- Older Samsung TVs (Tizen 2.3 to 5.0) and Samsung's Tizen phones were `Safari`, as in jenssegers/agent. They're `Tizen Browser` now too. Samsung Internet on a TV or a watch is still `Samsung Internet`.
+
 ## [1.2.1] - 2026-12-16
 
 ### Fixed
@@ -70,7 +77,8 @@ First release.
 - `InvalidDeviceType` and `UnknownMethod` exceptions, both implementing `DeviceException`.
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 
-[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/Ruvelo/laravel-device/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-device/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-device/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-device/compare/v1.0.0...v1.1.0

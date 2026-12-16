@@ -247,6 +247,8 @@ final class Parser
             (bool) preg_match('~Trident/|MSIE ~', $userAgent) => new Engine('Trident', $version('~Trident/([\d.]+)~')),
             (bool) preg_match('~Presto/~', $userAgent) => new Engine('Presto', $version('~Presto/([\d.]+)~')),
             $hints->chromiumVersion() !== null => new Engine('Blink', $hints->chromiumVersion()),
+            // Samsung TVs since 2020: "(KHTML, like Gecko) 94.0.4606.31/7.0", the Chromium version first.
+            (bool) preg_match('~\bTizen\b.*?\(KHTML, like Gecko\) (\d+(?:\.\d+){3})/~', $userAgent, $m) => new Engine('Blink', Version::clean($m[1])),
             (bool) preg_match('~\b(?:Chrome|CrMo|Chromium)/(\d+)~', $userAgent, $m) && (int) $m[1] >= 28 => new Engine('Blink', $version('~\b(?:Chrome|CrMo|Chromium)/([\d.]+)~')),
             (bool) preg_match('~Gecko/~', $userAgent) && ! str_contains($userAgent, 'like Gecko') => new Engine('Gecko', $version('~\brv:([\d.]+)~')),
             str_contains($userAgent, 'AppleWebKit') => new Engine('WebKit', $version('~AppleWebKit/([\d.]+)~')),

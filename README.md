@@ -123,7 +123,7 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 ## Full feature list
 
 - **Device types**: desktop, phone, tablet, TV, games console, wearable, bot or unknown, as a `DeviceType` enum. TVs and consoles are no longer "desktops".
-- **Browsers**: Chrome, Edge, Firefox, Safari, Opera, Samsung Internet, Brave, Vivaldi, Yandex, DuckDuckGo, UC, Silk, Huawei, MIUI and others, plus in-app browsers (Instagram, Facebook, TikTok, WeChat) and Android web views. Edge and the other Chromium browsers are never mistaken for Chrome.
+- **Browsers**: Chrome, Edge, Firefox, Safari, Opera, Samsung Internet, Brave, Vivaldi, Yandex, DuckDuckGo, UC, Silk, Huawei, MIUI, Tizen Browser (Samsung TVs) and others, plus in-app browsers (Instagram, Facebook, TikTok, WeChat) and Android web views. Edge and the other Chromium browsers are never mistaken for Chrome.
 - **Operating systems**: Windows (10 vs 11 with Client Hints), macOS, iOS, iPadOS, Android, Fire OS, HarmonyOS, Chrome OS, Linux distributions, KaiOS, Tizen, webOS and more, with versions.
 - **Engines**: Blink, WebKit, Gecko, EdgeHTML, Trident, Presto.
 - **Maker and model** for Android phones and tablets, iPhones, iPads, Macs, TVs and consoles, when the User-Agent or Client Hints give it away.
@@ -189,7 +189,7 @@ The package registers the `Agent` alias too, so `Agent::isMobile()` in Blade kee
 
 #### What changed, on purpose
 
-- **Browser checks are exact.** `isChrome()` and `is('Chrome')` are false on Edge, Opera, Samsung Internet and Brave; `isSafari()` and `is('Safari')` are false on Chrome; `is('Mozilla')` is no longer true for every browser. `browser()` names Samsung Internet, Yandex, DuckDuckGo and the in-app browsers instead of calling them Chrome or Safari.
+- **Browser checks are exact.** `isChrome()` and `is('Chrome')` are false on Edge, Opera, Samsung Internet and Brave; `isSafari()` and `is('Safari')` are false on Chrome; `is('Mozilla')` is no longer true for every browser. `browser()` names Samsung Internet, Yandex, DuckDuckGo, the in-app browsers and Samsung TVs' Tizen Browser instead of calling them Chrome or Safari.
 - **iPads asking for desktop sites** are tablets when the browser gives it away (Chrome, Firefox and Edge for iPad say so), and with [`@detectIpad`](#ipads).
 - **TVs, consoles and watches** are no longer desktops. `deviceType()` calls them "other".
 - **`is()` knows device types.** `is('mobile')`, `is('desktop')`, `is('tablet')`, `is('phone')`, `is('robot')` and `is('wearable')` answer for the type; jenssegers/agent had no rules by those names, so it always said false. `is('tv')`, `is('watch')` and `is('bot')` use this package's detection instead of Mobile Detect 2's short patterns.

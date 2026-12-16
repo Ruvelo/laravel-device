@@ -204,7 +204,20 @@ return [
 
     // --- TVs, consoles, wearables --------------------------------------------
     'Samsung Tizen TV' => ['Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36', [
-        'type' => 'tv', 'os' => 'Tizen', 'brand' => 'Samsung',
+        'type' => 'tv', 'os' => 'Tizen', 'os_version' => '7.0', 'brand' => 'Samsung',
+        'browser' => 'Tizen Browser', 'browser_version' => '7.0', 'engine' => 'Blink', 'engine_version' => '94.0.4606.31',
+    ]],
+    'Samsung Tizen TV (2020)' => ['Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.5) AppleWebKit/537.36 (KHTML, like Gecko) 69.0.3497.106/5.5 TV Safari/537.36', [
+        'type' => 'tv', 'os' => 'Tizen', 'browser' => 'Tizen Browser', 'browser_version' => '5.5', 'engine' => 'Blink', 'engine_version' => '69.0.3497.106',
+    ]],
+    'Samsung Tizen TV (2019)' => ['Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.0 TV Safari/537.36', [
+        'type' => 'tv', 'os' => 'Tizen', 'brand' => 'Samsung', 'browser' => 'Tizen Browser', 'browser_version' => '5.0',
+    ]],
+    'Samsung Tizen TV (2015)' => ['Mozilla/5.0 (SMART-TV; Linux; Tizen 2.3) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.3 TV Safari/538.1', [
+        'type' => 'tv', 'os' => 'Tizen', 'brand' => 'Samsung', 'browser' => 'Tizen Browser', 'browser_version' => '2.3',
+    ]],
+    'Samsung Internet on a Tizen TV' => ['Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 Chrome/76.0.3809.146 TV Safari/537.36', [
+        'type' => 'tv', 'os' => 'Tizen', 'brand' => 'Samsung', 'browser' => 'Samsung Internet', 'browser_version' => '4.0', 'engine' => 'Blink',
     ]],
     'LG webOS TV' => ['Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.5359.211 Safari/537.36 WebAppManager', [
         'type' => 'tv', 'os' => 'webOS', 'brand' => 'LG',
@@ -235,6 +248,9 @@ return [
     ]],
     'Nintendo Switch' => ['Mozilla/5.0 (Nintendo Switch; WifiWebAuthApplet) AppleWebKit/606.4 (KHTML, like Gecko) NF/6.0.1.15.4 NintendoBrowser/5.1.0.20393', [
         'type' => 'console', 'brand' => 'Nintendo', 'model' => 'Switch',
+    ]],
+    'Tizen phone' => ['Mozilla/5.0 (Linux; Tizen 2.3; SAMSUNG SM-Z130H) AppleWebKit/537.3 (KHTML, like Gecko) Version/2.3 Mobile Safari/537.3', [
+        'type' => 'phone', 'os' => 'Tizen', 'brand' => 'Samsung', 'browser' => 'Tizen Browser', 'browser_version' => '2.3',
     ]],
     'Galaxy Watch' => ['Mozilla/5.0 (Linux; Tizen 5.5; SAMSUNG SM-R820) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/1.0 Chrome/69.0.3497.106 Mobile Safari/537.36', [
         'type' => 'wearable', 'brand' => 'Samsung',

@@ -81,6 +81,13 @@ final class Browsers
             ['Chromium', '\bChromium/([\d.]+)'],
             ['Chrome', '\b(?:Chrome|CrMo)/([\d.]+)'],
             ['Internet Explorer', 'MSIE ([\d.]+)|IEMobile[/ ]([\d.]+)|Trident/.*?rv:([\d.]+)'],
+
+            // The browser built into Tizen: Samsung TVs, and Samsung's Tizen
+            // phones. Since 2020 TVs write the Chromium version and their
+            // own ("94.0.4606.31/7.0") with no browser name; before, they
+            // wrote "Version/5.0 TV Safari", as phones do. Never Safari.
+            ['Tizen Browser', '\bTizen\b.*?\(KHTML, like Gecko\) \d+(?:\.\d+){3}/([\d.]+)'],
+            ['Tizen Browser', '\bTizen\b.*?\bVersion/([\d.]+).*?Safari/'],
             ['BlackBerry Browser', '(?:BlackBerry|BB10).*?Version/([\d.]+)'],
             ['Android Browser', 'Android.*?Version/([\d.]+).*?Safari/'],
             ['Netscape', '\bNetscape\d?/([\d.]+)'],
