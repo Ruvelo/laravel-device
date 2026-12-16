@@ -187,8 +187,12 @@ final class InsightsTest extends TestCase
         $this->runInsightsMigration();
         $store = new DatabaseStore(DB::connection(), 'device_insights', keepDays: 30);
 
-        $store->increment(now()->subDays(40)->toDateString(), 'human', 5);
-        $store->increment(now()->toDateString(), 'human', 1);
+        // Written directly: increment() also prunes now and then, at random,
+        // which would delete the old row before prune() is asked to.
+        DB::table('device_insights')->insert([
+            ['day' => now()->subDays(40)->toDateString(), 'bucket' => 'human', 'hits' => 5],
+            ['day' => now()->toDateString(), 'bucket' => 'human', 'hits' => 1],
+        ]);
 
         $this->assertSame(1, $store->prune());
         $this->assertSame(1, DB::table('device_insights')->count());
