@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-22
+
+### Changed
+
+- Bot list 2026.12.22: 37 bots their operators have published since 1.1.0, cross-checked against the ai.robots.txt list.
+  - AI crawlers: DeepSeekBot, QwenBot, ERNIEBot, KimiBot, MoonshotBot, GrokBot, xAI-Grok, LAIONDownloader, Brightbot, bedrockbot, FirecrawlAgent, ICC-Crawler, Cotoyogi, SBIntuitionsBot, Factset_spyderbot.
+  - AI search: Kimi-SearchBot, ExaSearchBot, amazon-kendra, Cloudflare-AutoRAG, atlassian-bot.
+  - AI assistants and agents: Kimi-User, TongyiBot, YiyanBot, DoubaoBot, GoogleAgent-URLContext, GoogleAgent-Mariner, Manus-User, kagi-fetcher, AmazonBuyForMe, NovaAct, KlaviyoAIBot, ElevenlabsBot.
+  - Search: Bravebot. HTTP clients: Cloudflare Browser Rendering, Lightpanda.
+
+  Most were already recognised as bots, as `Other`; they now have their own name and category, so `device.ai` policies and `device:robots` apply to them. Apps on 1.1.0 or later get the list without upgrading through `php artisan device:update`.
+
 ## [1.2.2] - 2026-12-16
 
 ### Fixed
@@ -77,7 +89,8 @@ First release.
 - `InvalidDeviceType` and `UnknownMethod` exceptions, both implementing `DeviceException`.
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 
-[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/Ruvelo/laravel-device/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-device/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-device/compare/v1.1.0...v1.2.0

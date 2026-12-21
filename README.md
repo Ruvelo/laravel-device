@@ -627,7 +627,7 @@ $this->app->instance(DnsResolver::class, new FakeDns(
 
 The package keeps its own rule tables, in [`src/Detection`](src/Detection), ordered from most to least specific: bots, browsers, operating systems, then TVs, consoles, wearables and Android makers. Client Hints override the User-Agent where they're more reliable. [Mobile Detect](https://github.com/serbanghita/Mobile-Detect) (MIT, maintained) answers only what those tables don't recognise, the long tail of phones and tablets, and provides the device names behind `Agent::device()` and the magic `isNexus()`-style methods. It has no dependencies of its own beyond PSR-16, which Laravel already ships.
 
-The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.03", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
+The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.22", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
 
 Each answer is kept in memory for the life of the process, up to 500 User-Agents, so long-running workers don't grow. Set `cache.store` to share answers between processes; entries are keyed by the rules' version and the bot list's version, so an update never serves stale answers.
 
