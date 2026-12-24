@@ -51,7 +51,7 @@ final class Parser
         try {
             $device = $this->parse($userAgent, $hints, false, $headers);
 
-            return ['device' => $device, 'steps' => $this->trace];
+            return ['device' => $device, 'steps' => $this->trace ?? []];
         } finally {
             $this->trace = null;
         }
