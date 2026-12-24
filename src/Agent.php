@@ -172,6 +172,12 @@ class Agent
 
     private static ?Detector $fallbackDetector = null;
 
+    /** As many User-Agents as the Detector remembers. */
+    private const MEMORY_LIMIT = 500;
+
+    /** @var array<string, array{0: string|false, 1: string|null, 2: array<int|string, string>|null}> */
+    private static array $deviceNames = [];
+
     /**
      * @param  array<array-key, mixed>|null  $headers  $_SERVER-style headers (HTTP_USER_AGENT...); the current request's when null
      */
@@ -317,13 +323,36 @@ class Agent
     /** The device name from Mobile Detect's lists ("iPhone", "iPad", "Macintosh", "Nexus"...), or false. */
     public function device(?string $userAgent = null): string|false
     {
-        $rules = static::mergeRules(
+        // A few hundred rules: remembered per User-Agent, as the Detector does.
+        $subject = $userAgent ?? (string) $this->userAgent;
+        $key = static::class."\n".$subject;
+
+        if (isset(self::$deviceNames[$key])) {
+            [$name, $regex, $matches] = self::$deviceNames[$key];
+
+            // What getMatchingRegex() and getMatchesArray() would say had the rules run again.
+            if ($name !== false) {
+                [$this->matchingRegex, $this->matchesArray] = [$regex, $matches];
+            }
+
+            return $name;
+        }
+
+        static $rules = [];
+        $rules[static::class] ??= static::mergeRules(
             static::getDesktopDevices(),
             static::getPhoneDevices(),
             static::getTabletDevices(),
         );
 
-        return $this->findDetectionRulesAgainstUA($rules, $userAgent);
+        $name = $this->findDetectionRulesAgainstUA($rules[static::class], $subject);
+
+        if (count(self::$deviceNames) >= self::MEMORY_LIMIT) {
+            array_shift(self::$deviceNames);
+        }
+        self::$deviceNames[$key] = $name === false ? [false, null, null] : [$name, $this->matchingRegex, $this->matchesArray];
+
+        return $name;
     }
 
     /** The robot's name ("Googlebot", "Bingbot", "GPTBot"...), or false. */

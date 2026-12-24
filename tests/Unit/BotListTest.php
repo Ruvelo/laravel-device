@@ -56,6 +56,37 @@ final class BotListTest extends TestCase
         $this->assertSame(0, $list->skipped);
     }
 
+    public function test_compiled_matching_gives_what_one_rule_at_a_time_does(): void
+    {
+        $list = BotList::builtIn();
+        $userAgents = array_column(require __DIR__.'/../Fixtures/user-agents.php', 0);
+
+        // A later rule matching earlier in the string must not win over an earlier rule.
+        $userAgents[] = 'Feedly/1.0 (+http://www.feedly.com/fetcher.html; like FeedFetcher-Google)';
+        $userAgents[] = 'Twitterbot/1.0 facebookexternalhit/1.1';
+        $userAgents[] = 'curl/8.5.0 Googlebot/2.1';
+        $userAgents[] = "Mozilla/5.0\nGPTBot/1.3";
+
+        foreach ($userAgents as $userAgent) {
+            $this->assertSame(self::oneAtATime($list, $userAgent), $list->match($userAgent), $userAgent);
+        }
+    }
+
+    public function test_patterns_that_cannot_share_a_regex_still_match_in_order(): void
+    {
+        $list = new BotList('2026.12.24', [
+            ['(?<name>Alpha)', 'Alpha', BotCategory::Other],
+            ['(?<name>Beta)', 'Beta', BotCategory::Other], // the same group name: the chunk can't compile
+            ['(Ga)mma\\1', 'Gamma', BotCategory::Other],  // a backreference
+            ['Delta', 'Delta', BotCategory::Other],
+        ]);
+
+        $this->assertSame('Beta', $list->match('Beta Delta')['name'] ?? null);
+        $this->assertSame('Gamma', $list->match('Delta GammaGa')['name'] ?? null);
+        $this->assertSame('Delta', $list->match('Delta Gamma')['name'] ?? null);
+        $this->assertNull($list->match('Epsilon'));
+    }
+
     public function test_the_built_in_list_is_used_without_a_download(): void
     {
         $this->assertSame('built-in', BotList::active()->source);
@@ -159,5 +190,17 @@ final class BotListTest extends TestCase
     {
         file_put_contents($this->directory.'/bots.json', $json);
         BotList::flush();
+    }
+
+    /** @return array{name: string, category: BotCategory, token: string}|null */
+    private static function oneAtATime(BotList $list, string $userAgent): ?array
+    {
+        foreach ($list->rules as [$pattern, $name, $category]) {
+            if (preg_match('~'.$pattern.'~i', $userAgent, $match)) {
+                return ['name' => $name, 'category' => $category, 'token' => rtrim($match[0], '/ ')];
+            }
+        }
+
+        return null;
     }
 }

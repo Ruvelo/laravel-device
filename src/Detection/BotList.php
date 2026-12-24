@@ -41,6 +41,9 @@ final class BotList
 
     private const MAX_RULES = 5000;
 
+    /** Rules per compiled regular expression: small enough for PCRE's limits with long patterns. */
+    private const CHUNK = 64;
+
     /**
      * What every usable list must get right, so a truncated or broken file
      * can't turn every visitor into a bot, or every bot into a visitor.
@@ -57,6 +60,9 @@ final class BotList
     private static ?string $path = null;
 
     private static ?self $active = null;
+
+    /** @var list<array{0: int, 1: int, 2: array{0: string, 1: string}|null}>|null */
+    private ?array $compiled = null;
 
     /**
      * @param  list<array{0: string, 1: string, 2: BotCategory}>  $rules  [pattern, name, category], in order
@@ -260,13 +266,98 @@ final class BotList
      */
     public function match(string $userAgent): ?array
     {
-        foreach ($this->rules as [$pattern, $name, $category]) {
-            if (preg_match('~'.$pattern.'~i', $userAgent, $match)) {
-                return ['name' => $name, 'category' => $category, 'token' => rtrim($match[0], '/ ')];
+        foreach ($this->compiled() as [$first, $count, $regexes]) {
+            $index = null;
+
+            if ($regexes !== null) {
+                [$any, $which] = $regexes;
+                $matched = preg_match($any, $userAgent);
+
+                if ($matched === 0) {
+                    continue;
+                }
+
+                // Which rule, in order. PCRE giving up (false) falls back to one rule at a time.
+                if ($matched === 1 && preg_match($which, $userAgent, $found) === 1 && isset($found['MARK'])) {
+                    $index = $first + (int) $found['MARK'];
+                }
+            }
+
+            foreach ($index === null ? range($first, $first + $count - 1) : [$index] as $i) {
+                [$pattern, $name, $category] = $this->rules[$i];
+
+                if (preg_match('~'.$pattern.'~i', $userAgent, $match)) {
+                    return ['name' => $name, 'category' => $category, 'token' => rtrim($match[0], '/ ')];
+                }
             }
         }
 
         return null;
+    }
+
+    /**
+     * The rules as a few regular expressions, so a visitor who isn't a bot
+     * costs a few preg_match() calls rather than one per rule.
+     *
+     * Each chunk of rules becomes two: an alternation that says whether any
+     * of them matches, and one whose alternatives are lookaheads from the
+     * start of the string, tried in order, so the first rule that matches
+     * anywhere wins, exactly as one preg_match() per rule would; (*MARK)
+     * says which. Patterns that can't share a regex (backreferences, verbs,
+     * branch resets) are tried on their own; so is a chunk PCRE refuses.
+     *
+     * @return list<array{0: int, 1: int, 2: array{0: string, 1: string}|null}> [first rule, rules, the two regexes or null]
+     */
+    private function compiled(): array
+    {
+        if ($this->compiled !== null) {
+            return $this->compiled;
+        }
+
+        /** @var list<list<int>> $groups */
+        $groups = [];
+        $chunk = [];
+        foreach ($this->rules as $index => [$pattern]) {
+            $alone = (bool) preg_match('~\\\\(?:[1-9]|g|k)|\(\?(?:P[=>]|\||\d|R|&|[+-]\d)|\(\*~', $pattern);
+
+            if ($alone || count($chunk) === self::CHUNK) {
+                if ($chunk !== []) {
+                    $groups[] = $chunk;
+                }
+                $chunk = [];
+            }
+
+            if ($alone) {
+                $groups[] = [$index];
+            } else {
+                $chunk[] = $index;
+            }
+        }
+        if ($chunk !== []) {
+            $groups[] = $chunk;
+        }
+
+        $compiled = [];
+        foreach ($groups as $group) {
+            $patterns = array_map(fn (int $index): string => $this->rules[$index][0], $group);
+            $any = '~'.implode('|', array_map(fn (string $pattern): string => '(?:'.$pattern.')', $patterns)).'~i';
+            $which = '~^(?:'.implode('|', array_map(
+                fn (string $pattern, int $offset): string => '(?=(?s:.*?)(?:'.$pattern.'))(*MARK:'.$offset.')',
+                $patterns,
+                array_keys($patterns),
+            )).')~i';
+
+            if (count($group) > 1 && @preg_match($any, '') !== false && @preg_match($which, '') !== false) {
+                $compiled[] = [$group[0], count($group), [$any, $which]];
+            } else {
+                // One at a time: a pattern that must be alone, or a chunk PCRE won't compile.
+                foreach ($group as $index) {
+                    $compiled[] = [$index, 1, null];
+                }
+            }
+        }
+
+        return $this->compiled = $compiled;
     }
 
     /** @throws InvalidBotList */

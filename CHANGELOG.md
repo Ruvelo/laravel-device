@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
 
 - In-app browsers: the Google app on iOS (`Google App`), X (`Twitter`, as its app still calls itself), Threads, Pinterest, NAVER, KakaoTalk and the Daum app. They were `Safari`, `iOS WebView`, `Android WebView` or, for Pinterest and Daum, bots.
 
+- `php bin/benchmark` times detection on the test User-Agents (not run in CI, and not shipped in the Composer package).
+
+### Changed
+
+- Faster bot matching: the bot list is matched as a few combined regular expressions instead of one `preg_match()` per rule, with exactly the same answers (a test compares the two). On a Raspberry Pi 5 a visitor who isn't a bot went from about 60 µs to 16 µs in `Bots::match()`, and parsing a new User-Agent from about 110 µs to 70 µs.
+- `Agent::device()` remembers its answer per User-Agent, like the rest of the detection; asking again went from about 260 µs to 3 µs.
+
 ### Fixed
 
 - The Pinterest app (`[Pinterest/iOS]`, `[Pinterest/Android]`) and the Daum app (`DaumApps/`) were bots (Pinterestbot and Daum's crawler). The bot patterns now need the crawlers' version: `Pinterestbot/1.0`, `Pinterest/0.2`, `Daum/4.1`, `Daumoa/4.0`. Bot list version 2026.12.24.

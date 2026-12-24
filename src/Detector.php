@@ -14,8 +14,10 @@ use Ruvelo\Device\Detection\Parser;
 
 /**
  * Detects devices, remembering each answer so a User-Agent is only parsed
- * once: in memory for the life of the process (bounded, so long-running
- * workers don't grow), and optionally in a Laravel cache store across requests.
+ * once: in memory for as long as the detector lives (a request under
+ * PHP-FPM, the worker under Octane or a queue worker; bounded, so
+ * long-running workers don't grow), and optionally in a Laravel cache store
+ * across requests.
  */
 final class Detector
 {

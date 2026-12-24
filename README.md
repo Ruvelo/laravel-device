@@ -51,7 +51,7 @@ Coming from jenssegers/agent? Change the import from `Jenssegers\Agent` to `Ruve
 - Bots, sorted by what they're for: search engines, AI crawlers, link previews, SEO tools and more.
 - Blade directives: `@mobile`, `@phone`, `@tablet`, `@desktop`, `@bot`.
 - A drop-in `Agent` class with the same methods and answers as jenssegers/agent.
-- Fast (about 50 µs per new User-Agent) and small (one dependency).
+- Fast (about 70 µs to parse a new User-Agent on a Raspberry Pi 5) and small (one dependency).
 
 Try it on 34 real visitors in the [live demo](https://ruvelo.github.io/laravel-device/).
 
@@ -135,7 +135,7 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 - **Bot list updates between releases**: `php artisan device:update` downloads the latest list from this repository, checks its SHA-256 checksum and contents, and uses it only while it's newer than the one built in. Never runs unless you run or schedule it.
 - **iPads that pretend to be Macs**: recognised when the browser gives it away, and flagged as "might be an iPad" when it doesn't. An optional one-line script settles it.
 - **Blade directives**: `@mobile`, `@phone`, `@tablet`, `@desktop`, `@bot`, `@device('tv', 'console')`, each with its `@else` and `@unless` forms.
-- **Fast**: about 50 µs to parse a new User-Agent, and each answer is remembered for the rest of the process (or in your cache store, if you like).
+- **Fast**: about 70 µs to parse a new User-Agent and 3 µs to answer one already seen, measured on a Raspberry Pi 5 (PHP 8.4, JIT on) with `php bin/benchmark`. Answers are remembered for the rest of the request under PHP-FPM, for the life of the worker under Octane or a queue worker, and across both in your cache store if you set one.
 - **Small**: one runtime dependency, [Mobile Detect](https://github.com/serbanghita/Mobile-Detect), for the long tail of phones and tablets.
 - **Drop-in for jenssegers/agent**: `Ruvelo\Device\Agent`, the `Agent` facade and alias, magic `isIphone()` methods and all, and `vendor/bin/device-migrate` to [move an app over](#moving-from-jenssegersagent) in one command.
 
@@ -638,7 +638,7 @@ The package keeps its own rule tables, in [`src/Detection`](src/Detection), orde
 
 The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.03", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
 
-Each answer is kept in memory for the life of the process, up to 500 User-Agents, so long-running workers don't grow. Set `cache.store` to share answers between processes; entries are keyed by the rules' version, the bot list's version and Mobile Detect's, so an update never serves stale answers. (A test pins the rules' version to a hash of the detection code, so a change can't ship without it.)
+Each answer is kept in memory for as long as PHP keeps the detector: one request under PHP-FPM, the whole worker under Octane or `queue:work`, up to 500 User-Agents, so long-running workers don't grow. The bot list is matched as a few combined regular expressions rather than one per bot, so a visitor who isn't a bot costs a handful of `preg_match()` calls. Set `cache.store` to share answers between processes; entries are keyed by the rules' version, the bot list's version and Mobile Detect's, so an update never serves stale answers. (A test pins the rules' version to a hash of the detection code, so a change can't ship without it.)
 
 Found a User-Agent it gets wrong? [Open an issue](https://github.com/Ruvelo/laravel-device/issues) with the string (and the `Sec-CH-UA-*` headers, if any), or add it to [`tests/Fixtures/user-agents.php`](tests/Fixtures/user-agents.php) in a pull request.
 

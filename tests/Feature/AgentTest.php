@@ -231,6 +231,22 @@ final class AgentTest extends TestCase
         $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->device());
     }
 
+    public function test_device_names_are_remembered_with_their_match(): void
+    {
+        $first = $this->agent(UserAgents::IPHONE);
+        $this->assertSame('iPhone', $first->device());
+        $regex = $first->getMatchingRegex();
+
+        $second = $this->agent(UserAgents::IPHONE);
+        $this->assertSame('iPhone', $second->device());
+        $this->assertSame($regex, $second->getMatchingRegex());
+        $this->assertSame($first->getMatchesArray(), $second->getMatchesArray());
+
+        $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->device());
+        $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->device());
+        $this->assertSame('iPad', $second->device(UserAgents::IPAD));
+    }
+
     public function test_match(): void
     {
         $agent = $this->agent(UserAgents::IPHONE);
