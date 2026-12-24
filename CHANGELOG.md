@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
 ### Added
 
 - `Device::formFactor()`: the kind of hardware the User-Agent describes. For people it's the `type`; for bots it's the device the bot says it is (`Phone` for Googlebot Smartphone, AdsBot-Google-Mobile, Applebot's iPhone crawler and Lighthouse's mobile run; `Unknown` for bots that don't say). In JSON it's `bot.form_factor`, only for bots that say.
@@ -122,8 +124,8 @@ First release.
 - `InvalidDeviceType` and `UnknownMethod` exceptions, both implementing `DeviceException`.
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 
-[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.3...HEAD
-[1.2.3]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...v1.2.3
+[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/Ruvelo/laravel-device/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-device/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-device/compare/v1.1.0...v1.2.0
