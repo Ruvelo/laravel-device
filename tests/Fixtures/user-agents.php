@@ -220,6 +220,12 @@ return [
     'Threads in-app on Android' => ['Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/AP1A.240305.019.A1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.119 Mobile Safari/537.36 Barcelona 321.0.0.39.106 Android (34/14; 420dpi; 1080x2205; Google/google; Pixel 7; panther; panther; en_US; 577210397)', [
         'type' => 'phone', 'browser' => 'Threads', 'browser_version' => '321.0.0.39.106', 'os' => 'Android', 'brand' => 'Google',
     ]],
+    'Dalvik (an Android app, no browser) on a phone' => ['Dalvik/2.1.0 (Linux; U; Android 13; SM-A536B Build/TP1A.220624.014)', [
+        'type' => 'phone', 'browser' => null, 'os' => 'Android', 'brand' => 'Samsung', 'model' => 'SM-A536B', 'bot' => null,
+    ]],
+    'Dalvik on a tablet' => ['Dalvik/2.1.0 (Linux; U; Android 13; SM-X710 Build/TP1A.220624.014)', [
+        'type' => 'tablet', 'browser' => null, 'os' => 'Android', 'model' => 'SM-X710',
+    ]],
     'WeChat on Android' => ['Mozilla/5.0 (Linux; Android 13; V2227A Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/107.0.5304.141 Mobile Safari/537.36 XWEB/5235 MMWEBSDK/20230805 MMWEBID/2563 MicroMessenger/8.0.42.2460(0x28002A35) WeChat/arm64 Weixin NetType/WIFI Language/zh_CN ABI/arm64', [
         'type' => 'phone', 'browser' => 'WeChat', 'brand' => 'vivo',
     ]],

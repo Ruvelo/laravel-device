@@ -79,7 +79,7 @@ final class Parser
         } elseif (in_array($osName, self::ANDROID_SYSTEMS, true)) {
             $model = $hints->model ?? Hardware::androidModel($userAgent);
             $brand = Hardware::androidBrand($model, $userAgent);
-            $type = $this->androidType($userAgent, $hints);
+            $type = $this->androidType($userAgent, $hints, $browser !== null);
         } elseif (in_array($osName, self::PHONE_SYSTEMS, true)) {
             [$type, $brand, $model] = $this->legacyPhone($userAgent, (string) $osName);
         } elseif (in_array($osName, self::DESKTOP_SYSTEMS, true)) {
@@ -155,7 +155,7 @@ final class Parser
         return [$browser, $os, $used];
     }
 
-    private function androidType(string $userAgent, ClientHints $hints): DeviceType
+    private function androidType(string $userAgent, ClientHints $hints, bool $hasBrowser): DeviceType
     {
         foreach ($hints->formFactors as $factor) {
             $type = match ($factor) {
@@ -177,8 +177,11 @@ final class Parser
 
         return match (true) {
             (bool) preg_match('~\bMobile\b|Opera Mini|Opera Mobi~i', $userAgent) => DeviceType::Phone,
-            // By convention Android browsers drop "Mobile" on tablets.
-            default => DeviceType::Tablet,
+            // By convention Android browsers drop "Mobile" on tablets. Apps
+            // and libraries (Dalvik, an app's own User-Agent) follow no such
+            // convention: Mobile Detect's lists of models decide.
+            $hasBrowser => DeviceType::Tablet,
+            default => $this->mobileDetectType($userAgent),
         };
     }
 
