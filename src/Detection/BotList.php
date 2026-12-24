@@ -253,7 +253,8 @@ final class BotList
 
     /**
      * The first rule matching a User-Agent, as Bots::match() returns it (without
-     * the catch-all for unlisted bots).
+     * the catch-all for unlisted bots). The token is the text matched, without
+     * the "/" before a version: "curl", not "curl/".
      *
      * @return array{name: string, category: BotCategory, token: string}|null
      */
@@ -261,7 +262,7 @@ final class BotList
     {
         foreach ($this->rules as [$pattern, $name, $category]) {
             if (preg_match('~'.$pattern.'~i', $userAgent, $match)) {
-                return ['name' => $name, 'category' => $category, 'token' => $match[0]];
+                return ['name' => $name, 'category' => $category, 'token' => rtrim($match[0], '/ ')];
             }
         }
 

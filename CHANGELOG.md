@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - `Agent::version()`, `is()` and `match()` take `false` and `null` again, as jenssegers/agent did, and answer `false`. Under `declare(strict_types=1)`, `$agent->version($agent->browser())` threw a `TypeError` when there was no browser.
 - `Agent::is($key, $userAgent, $httpHeaders)` uses the User-Agent and headers it's given, as Mobile Detect does; it ignored them. `isMobile()`, `isTablet()`, `isPhone()` and `isDesktop()` now read the `$httpHeaders` they're given too (their Client Hints included). Unlike Mobile Detect, the agent itself isn't changed: the arguments count for that answer only.
 - `Agent::setUserAgent(null)` reads the User-Agent from the headers again, as documented; it kept the last one set. `setHttpHeaders()` resets the User-Agent from the new headers, as Mobile Detect does, so headers without one no longer leave the previous User-Agent behind.
+- `Agent::robot()` returned names with a trailing slash for bots matched with their version separator: `Curl/`, `WhatsApp/`, `Okhttp/`. It now returns `Curl`, `WhatsApp`, `Okhttp`, as crawler-detect's match did for jenssegers/agent.
 - Client Hints were dropped when a proxy added a second User-Agent header (`X-Original-User-Agent`, `X-Device-User-Agent`...): the `Agent` joins them, as Mobile Detect does, and then took the joined string for some other browser's.
 
 ## [1.2.2] - 2026-12-16

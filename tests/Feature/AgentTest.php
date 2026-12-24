@@ -98,6 +98,17 @@ final class AgentTest extends TestCase
         }
     }
 
+    public function test_robot_names_are_the_matched_name_without_a_slash(): void
+    {
+        // As crawler-detect's getMatches() gave them to jenssegers/agent, capitalised.
+        $this->assertSame('Curl', $this->agent('curl/8.5.0')->robot());
+        $this->assertSame('Wget', $this->agent('Wget/1.21.4')->robot());
+        $this->assertSame('WhatsApp', $this->agent('WhatsApp/2.23.20.0 A')->robot());
+        $this->assertSame('Okhttp', $this->agent('okhttp/4.12.0')->robot());
+        $this->assertSame('Java', $this->agent('Java/17.0.2')->robot());
+        $this->assertSame('Googlebot', $this->agent(UserAgents::GOOGLEBOT)->robot());
+    }
+
     public function test_modern_platforms_and_browsers(): void
     {
         $this->assertSame('OS X', $this->agent(UserAgents::SAFARI_MAC)->platform());
