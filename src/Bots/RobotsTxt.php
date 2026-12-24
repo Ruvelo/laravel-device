@@ -63,6 +63,9 @@ final class RobotsTxt
         }
 
         $lines[] = 'User-agent: *';
+        if (($signal = $this->contentSignal()) !== null) {
+            $lines[] = "Content-Signal: {$signal}";
+        }
         $disallow = array_values(array_filter((array) ($this->robots['disallow'] ?? []), 'is_string'));
         foreach ($disallow === [] ? [''] : $disallow as $path) {
             $lines[] = rtrim("Disallow: {$path}");
@@ -118,6 +121,36 @@ final class RobotsTxt
         }
 
         return rtrim(implode("\n", $lines))."\n";
+    }
+
+    /**
+     * The device.ai.robots.content_signal line (https://contentsignals.org):
+     * what crawlers may do with the content once fetched. A list such as
+     * ['search' => true, 'ai-input' => true, 'ai-train' => false], or the
+     * line as a string. Null, or an empty list, adds nothing.
+     */
+    private function contentSignal(): ?string
+    {
+        $signal = $this->robots['content_signal'] ?? null;
+
+        if (is_string($signal)) {
+            $signal = trim(str_replace(["\r", "\n"], ' ', $signal));
+
+            return $signal === '' ? null : $signal;
+        }
+
+        if (! is_array($signal)) {
+            return null;
+        }
+
+        $pairs = [];
+        foreach ($signal as $use => $allowed) {
+            if (is_string($use) && preg_match('~^[a-z][a-z0-9-]*$~i', $use) && (is_bool($allowed) || in_array($allowed, ['yes', 'no'], true))) {
+                $pairs[] = strtolower($use).'='.($allowed === true || $allowed === 'yes' ? 'yes' : 'no');
+            }
+        }
+
+        return $pairs === [] ? null : implode(', ', $pairs);
     }
 
     private function known(string $name): bool

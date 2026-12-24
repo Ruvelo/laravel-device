@@ -440,7 +440,7 @@ User-agent: *
 Disallow:
 ```
 
-Bots are named by the robots.txt token their operator documents, which isn't always their User-Agent name: `Google-Extended`, `Applebot-Extended`, `bingbot`, `Yandex`, `AdsBot-Google` (which ignores `User-agent: *`), `facebookexternalhit`. Only `block` can be said in robots.txt; throttling and verification are the middleware's job. Fetchers acting for a person that their operators say ignore robots.txt (Google's user-triggered fetchers, Claude-Agent) are left out. Add your own paths with `ai.robots.disallow` and your sitemap with `ai.robots.sitemap`.
+Bots are named by the robots.txt token their operator documents, which isn't always their User-Agent name: `Google-Extended`, `Applebot-Extended`, `bingbot`, `Yandex`, `AdsBot-Google` (which ignores `User-agent: *`), `facebookexternalhit`. Only `block` can be said in robots.txt; throttling and verification are the middleware's job. Fetchers acting for a person that their operators say ignore robots.txt (Google's user-triggered fetchers, Claude-Agent) are left out. Add your own paths with `ai.robots.disallow` and your sitemap with `ai.robots.sitemap`. To say what crawlers may do with your pages once fetched, set `ai.robots.content_signal` to `['search' => true, 'ai-input' => true, 'ai-train' => false]`: it adds `Content-Signal: search=yes, ai-input=yes, ai-train=no` under `User-agent: *` ([Content Signals](https://contentsignals.org)). It's a statement of preference, not something crawlers must obey, and not every operator reads it.
 
 Set `ai.routes` to `true` to serve both files from the config instead, always in sync with it. Delete `public/robots.txt` then: the web server answers before Laravel does. The llms.txt stub ([llmstxt.org](https://llmstxt.org)) takes its title, summary and links from `ai.llms`.
 
@@ -768,6 +768,7 @@ php artisan vendor:publish --tag=device-config
 | `ai.routes` | `false` | Serve `/robots.txt` and `/llms.txt` from these rules |
 | `ai.robots.disallow` | `[]` | Paths to disallow for `User-agent: *` in the generated robots.txt |
 | `ai.robots.sitemap` | `null` | A sitemap URL (or a list) to add to it |
+| `ai.robots.content_signal` | `null` | A `Content-Signal` line for `User-agent: *`: `['search' => true, 'ai-input' => true, 'ai-train' => false]`, or the line as a string |
 | `ai.llms.title`, `ai.llms.description`, `ai.llms.sections` | app name, none, a link to the home page | The generated llms.txt |
 
 If you published the config before this release, the new top-level keys still apply with their defaults: Laravel merges the package's config under yours. Publish again (or copy the `bots`, `ai`, `insights` and `bot_list` blocks, and `send` into `client_hints`) to change them.
