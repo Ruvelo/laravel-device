@@ -39,12 +39,21 @@ final class Bots
         }
 
         // Anything that calls itself a bot, crawler or spider, or links to its own docs.
-        // CUBOT is a phone maker, not a bot.
-        if (preg_match('~[a-z0-9._-]*(?:bot|crawler|spider|scraper)(?![a-z])~i', $userAgent, $match)
-            && stripos($match[0], 'cubot') === false) {
-            $token = trim($match[0], '._-');
+        // Not a phone's model name, though: CUBOT is a phone maker, ROBOT-X1 a phone.
+        if (preg_match_all('~[a-z0-9._-]*(?:bot|crawler|spider|scraper)(?![a-z])~i', $userAgent, $matches)) {
+            $model = null;
 
-            return ['name' => $token, 'category' => BotCategory::Other, 'token' => $token];
+            foreach ($matches[0] as $match) {
+                $model ??= Hardware::androidModel($userAgent) ?? '';
+
+                if (stripos($match, 'cubot') !== false || ($model !== '' && stripos($model, $match) !== false)) {
+                    continue;
+                }
+
+                $token = trim($match, '._-');
+
+                return ['name' => $token, 'category' => BotCategory::Other, 'token' => $token];
+            }
         }
 
         if (preg_match('~\(compatible;[^)]*\+?https?://~i', $userAgent, $match)) {

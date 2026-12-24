@@ -92,6 +92,15 @@ final class DeviceTest extends TestCase
         $this->assertSame(DeviceType::Phone, Device::fromArray($smartphone->toArray())?->formFactor());
     }
 
+    public function test_a_bot_word_in_a_phone_model_is_not_a_bot_but_a_bot_on_that_phone_is(): void
+    {
+        $phone = 'Mozilla/5.0 (Linux; Android 11; ROBOT-X1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
+        $this->assertFalse(Device::fromUserAgent($phone)->isBot);
+        $this->assertSame('ExampleCrawler', Device::fromUserAgent($phone.' (compatible; ExampleCrawler/1.0)')->botName);
+        $this->assertSame('SomeRobot', Device::fromUserAgent('Mozilla/5.0 (compatible; SomeRobot/2.1)')->botName);
+    }
+
     public function test_languages_come_from_accept_language(): void
     {
         $device = Device::fromUserAgent(UserAgents::SAFARI_MAC, ['Accept-Language' => 'fr-BE, fr;q=0.9, en;q=0.7, *;q=0.5, de;q=0']);

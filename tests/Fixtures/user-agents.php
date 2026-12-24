@@ -497,6 +497,9 @@ return [
     'Garbage' => ['FAKE', [
         'type' => 'unknown', 'browser' => null, 'os' => null,
     ]],
+    'ROBOT-X1 phone is not a bot' => ['Mozilla/5.0 (Linux; Android 11; ROBOT-X1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', [
+        'type' => 'phone', 'bot' => null, 'model' => 'ROBOT-X1', 'browser' => 'Chrome',
+    ]],
     'CUBOT phone is not a bot' => ['Mozilla/5.0 (Linux; Android 11; CUBOT X50) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', [
         'type' => 'phone', 'bot' => null,
     ]],
