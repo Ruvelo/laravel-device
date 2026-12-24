@@ -265,7 +265,7 @@ php artisan device:update --status   # which list is in use
 php artisan device:update --reset    # delete the download, back to the built-in list
 ```
 
-Before anything is stored, the download must match its published SHA-256 checksum (`bots.json.sha256`), be in a format this version reads, have only patterns that compile, and still file Googlebot, GPTBot and ChatGPT-User correctly while leaving Chrome, Safari and Samsung Internet alone. Anything wrong leaves the current list in place and the command exits non-zero. A stored list is used only while it's newer than the one built into the package, so `composer update` always wins, and a missing or damaged file falls back to the built-in list silently.
+Before anything is stored, the download must match its published SHA-256 checksum (`bots.json.sha256`), be in a format this version reads, have only patterns that compile, and still file Googlebot, GPTBot and ChatGPT-User correctly while leaving about 30 real visitors alone (Chrome, Safari, Samsung Internet, in-app browsers, apps, TVs, consoles). Anything wrong leaves the current list in place and the command exits non-zero. A stored list is used only while it's newer than the one built into the package, so `composer update` always wins. It's checked against the same visitors again when it's loaded (once per file, if the app has a cache): a missing file falls back to the built-in list silently, and a damaged one, or one that now takes people for bots, falls back with a warning in the log (once a day) and a note in `device:update --status`.
 
 It never runs by itself: [schedule it](#installation) if you want it. Under Octane or a queue worker, restart the workers after an update; they read the list once.
 

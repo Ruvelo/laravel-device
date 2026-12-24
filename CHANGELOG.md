@@ -16,6 +16,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A bot list is checked against about 30 more real visitors (browsers, in-app browsers, apps, TVs, consoles) that it must not take for bots, when `device:update` downloads it and again when a stored list newer than the built-in one is loaded (once per file content where there's a cache: the check takes about half a millisecond). A stored list that fails, because the file changed or was damaged since, is not used: detection keeps the built-in list, a warning is logged (once a day where there's a cache), and `device:update --status` says why.
+
 - Faster bot matching: the bot list is matched as a few combined regular expressions instead of one `preg_match()` per rule, with exactly the same answers (a test compares the two). On a Raspberry Pi 5 a visitor who isn't a bot went from about 60 µs to 16 µs in `Bots::match()`, and parsing a new User-Agent from about 110 µs to 70 µs.
 - `Agent::device()` remembers its answer per User-Agent, like the rest of the detection; asking again went from about 260 µs to 3 µs.
 

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device\Tests\Unit;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ruvelo\Device\BotCategory;
 use Ruvelo\Device\Detection\BotList;
@@ -108,6 +110,51 @@ final class BotListTest extends TestCase
         $this->assertSame('built-in', BotList::active()->source);
     }
 
+    public function test_a_stored_list_that_takes_people_for_bots_is_refused_when_loaded(): void
+    {
+        Log::spy();
+
+        // Passes the download canaries of 1.2, but would make Instagram's in-app browser a bot.
+        $data = BotList::builtIn()->toArray();
+        $data['version'] = '2999.01.01';
+        array_unshift($data['rules'], ['pattern' => 'Instagram', 'name' => 'Instagram', 'category' => 'social']);
+        $this->store((string) json_encode($data));
+
+        $this->assertSame('built-in', BotList::active()->source);
+        $this->assertFalse(Device::fromUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0.0.37.75 (iPhone15,3; iOS 18_6; en_US; en; scale=3.00; 1290x2796; 789654321)')->isBot);
+        $this->assertStringContainsString('Instagram', (string) BotList::refusal());
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => str_contains($message, 'not using the stored bot list'));
+
+        // Once a day, not on every request.
+        BotList::flush();
+        BotList::active();
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_a_stored_list_is_checked_once_per_content_where_there_is_a_cache(): void
+    {
+        $json = $this->withExtraRule('2999.01.01');
+        $this->store($json);
+
+        $this->assertSame('2999.01.01', BotList::active()->version);
+        $this->assertTrue(Cache::get('device:bot-list-checked:'.Detector::RULES_VERSION.':'.hash('xxh128', $json)));
+    }
+
+    public function test_an_older_stored_list_is_not_checked_or_reported(): void
+    {
+        Log::spy();
+
+        $data = BotList::builtIn()->toArray();
+        $data['version'] = '2000.01.01';
+        array_unshift($data['rules'], ['pattern' => 'Instagram', 'name' => 'Instagram', 'category' => 'social']);
+        $this->store((string) json_encode($data));
+
+        $this->assertSame('built-in', BotList::active()->source);
+        $this->assertNull(BotList::refusal());
+        Log::shouldNotHaveReceived('warning');
+    }
+
     public function test_a_broken_file_falls_back_to_the_built_in_list(): void
     {
         file_put_contents($this->directory.'/bots.json', '{"schema": 1, "version": "2999.01.01", "rules": [');
@@ -168,6 +215,7 @@ final class BotListTest extends TestCase
         yield 'no name' => [['rules' => [['pattern' => 'x', 'name' => '', 'category' => 'other']]], 'invalid name'];
         yield 'Googlebot missing' => [['rules' => [['pattern' => 'GPTBot', 'name' => 'GPTBot', 'category' => 'ai-crawler']]], 'Googlebot'];
         yield 'everything is a bot' => [['rules' => [['pattern' => 'Mozilla', 'name' => 'Mozilla', 'category' => 'search']]], 'instead of'];
+        yield 'an in-app browser is a bot' => [['rules' => [['pattern' => 'Pinterest/', 'name' => 'Pinterestbot', 'category' => 'social'], ...BotList::builtIn()->toArray()['rules']]], '[Pinterest/iOS]'];
     }
 
     public function test_oversized_and_non_json_files_are_refused(): void
