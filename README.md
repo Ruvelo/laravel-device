@@ -610,6 +610,7 @@ For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`, with `"form_f
 | `device:robots` | Prints robots.txt rules from the `ai` config; `--llms` for the llms.txt stub, `--write` (and `--force`, `--path=`) to write the file |
 | `device:report {--days=7} {--json}` | Prints the Insights counters, one row per day |
 | `device:update {--url=} {--force} {--status} {--reset}` | Downloads, checks and stores the latest bot list |
+| `device:explain "<user-agent>" {--hint=*} {--json}` | Shows what a User-Agent is detected as and why: the bot rule, its category and operator, the browser and system rules, the Client Hints used or ignored, and what decided the device type. `--hint=` adds a request header, as `Name=value` (`--hint='Sec-CH-UA-Mobile=?0'`). `Detector::explain()` returns the same, for code; the wording of the steps may change between releases |
 | `device:migrate {--dry-run} {--force} {--path=*}` | Moves the app from jenssegers/agent: rewrites class names, removes the old provider, points out what to check. Also `vendor/bin/device-migrate`, which runs without booting Laravel |
 
 ### Events and exceptions
@@ -678,6 +679,8 @@ The package keeps its own rule tables, in [`src/Detection`](src/Detection), orde
 The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.03", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
 
 Each answer is kept in memory for as long as PHP keeps the detector: one request under PHP-FPM, the whole worker under Octane or `queue:work`, up to 500 User-Agents, so long-running workers don't grow. The bot list is matched as a few combined regular expressions rather than one per bot, so a visitor who isn't a bot costs a handful of `preg_match()` calls. Set `cache.store` to share answers between processes; entries are keyed by the rules' version, the bot list's version and Mobile Detect's, so an update never serves stale answers. (A test pins the rules' version to a hash of the detection code, so a change can't ship without it.)
+
+To see which rule decided what for one User-Agent, run `php artisan device:explain "<user-agent>"`.
 
 Found a User-Agent it gets wrong? [Open an issue](https://github.com/Ruvelo/laravel-device/issues) with the string (and the `Sec-CH-UA-*` headers, if any), or add it to [`tests/Fixtures/user-agents.php`](tests/Fixtures/user-agents.php) in a pull request.
 

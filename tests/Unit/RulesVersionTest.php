@@ -16,7 +16,7 @@ final class RulesVersionTest extends TestCase
 {
     /** RULES_VERSION => the hash of the detection code it was released with. */
     private const PINNED = [
-        '1.3.0' => '83bb003f2be1c87210e73b6fe988a03c84f4de9aa3247ac21af347bb11c8d557',
+        '1.3.0' => '5409a85ebc31519a87158650d9e5b0251e2200a540ef869f945ec1ef540ff051',
     ];
 
     public function test_rules_version_is_bumped_when_detection_changes(): void

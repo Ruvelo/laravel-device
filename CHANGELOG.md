@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows
 - Mobile Detect 2 methods jenssegers/agent inherited, where they're one line: `getScriptVersion()` (Mobile Detect 4's version), `getUaHttpHeaders()`, `getMobileHeaders()`, `checkHttpHeadersForMobile()`, `getCfHeaders()`, `prepareVersionNo()`, and jenssegers/agent's `getDetectionRulesExtended()`. The README lists every method of both, with what to use for the few that are gone (`mobileGrade()`, `setDetectionType()`, `setCfHeaders()`, `getUserAgents()`, `getUtilities()`, `getMobileDetectionRules()`).
 - `device-migrate` points out calls to `getCrawlerDetect()` and to those missing methods.
 - Testing helpers: the `Testing\InteractsWithDevice` trait, with `asDevice($userAgent, $hints)` and `asBot('GPTBot')` for feature tests, and more real User-Agents in `Testing\UserAgents` (`GOOGLEBOT_SMARTPHONE`, `CHROME_IPHONE`, `INSTAGRAM_IPHONE`, `FIREFOX_ANDROID`, `APPLEBOT`, `OAI_SEARCHBOT`, `CLAUDE_USER`, `PERPLEXITYBOT`, `FACEBOOK_PREVIEW`, `HEADLESS_CHROME`) with `UserAgents::bot($name)`.
+- `php artisan device:explain "<user-agent>"` shows what a User-Agent is detected as and which rule decided each part: the bot rule, category and operator, the browser and system rules, the Client Hints used or ignored and why, and the reason for the device type. `--hint=Name=value` adds request headers, `--json` prints JSON. `Detector::explain()` returns the same.
 - `php bin/benchmark` times detection on the test User-Agents (not run in CI, and not shipped in the Composer package).
 
 ### Changed

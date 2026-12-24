@@ -336,6 +336,24 @@ final class BotList
      */
     public function match(string $userAgent): ?array
     {
+        $index = $this->find($userAgent, $match);
+
+        if ($index === null) {
+            return null;
+        }
+
+        [, $name, $category] = $this->rules[$index];
+
+        return ['name' => $name, 'category' => $category, 'token' => rtrim($match[0] ?? '', '/ ')];
+    }
+
+    /**
+     * The index of the first rule matching a User-Agent, or null.
+     *
+     * @param  array<int|string, string>|null  $match  Set to that rule's preg_match() matches
+     */
+    public function find(string $userAgent, ?array &$match = null): ?int
+    {
         foreach ($this->compiled() as [$first, $count, $regexes]) {
             $index = null;
 
@@ -354,13 +372,13 @@ final class BotList
             }
 
             foreach ($index === null ? range($first, $first + $count - 1) : [$index] as $i) {
-                [$pattern, $name, $category] = $this->rules[$i];
-
-                if (preg_match('~'.$pattern.'~i', $userAgent, $match)) {
-                    return ['name' => $name, 'category' => $category, 'token' => rtrim($match[0], '/ ')];
+                if (preg_match('~'.$this->rules[$i][0].'~i', $userAgent, $match)) {
+                    return $i;
                 }
             }
         }
+
+        $match = null;
 
         return null;
     }

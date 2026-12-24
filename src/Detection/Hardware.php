@@ -85,13 +85,13 @@ final class Hardware
     ];
 
     /**
-     * @return array{type: DeviceType, brand: string|null, model: string|null}|null
+     * @return array{type: DeviceType, brand: string|null, model: string|null, pattern: string}|null
      */
     public static function special(string $userAgent): ?array
     {
         foreach (self::SPECIAL as [$type, $pattern, $brand, $model]) {
             if (preg_match('~'.$pattern.'~i', $userAgent)) {
-                return ['type' => $type, 'brand' => $brand, 'model' => $model];
+                return ['type' => $type, 'brand' => $brand, 'model' => $model, 'pattern' => $pattern];
             }
         }
 

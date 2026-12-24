@@ -74,6 +74,29 @@ final class Detector
         return $this->detect($headers['user-agent'] ?? '', $headers, false);
     }
 
+    /**
+     * Detect without the cache, and say what was decided at each step and
+     * why. What device:explain prints.
+     *
+     * @param  array<array-key, mixed>  $headers  Any shape: see Headers::normalize()
+     * @return array{device: Device, steps: list<array{0: string, 1: string}>}
+     */
+    public function explain(string $userAgent, array $headers = []): array
+    {
+        $headers = Headers::normalize($headers);
+        $explained = $this->parser->explain(
+            mb_substr(trim($userAgent), 0, $this->maxLength),
+            $this->useClientHints ? ClientHints::fromHeaders($headers) : null,
+            $headers,
+        );
+
+        if (! $this->useClientHints && array_intersect_key($headers, array_flip(ClientHints::HEADERS)) !== []) {
+            $explained['steps'][] = ['Client Hints', 'ignored: device.client_hints.read is off'];
+        }
+
+        return $explained;
+    }
+
     /** Forget every answer held in memory. */
     public function flush(): void
     {
