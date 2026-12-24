@@ -49,7 +49,7 @@ final class AgentMigrator
     private const CHANGED_ANSWERS = [
         'isDesktop' => 'isDesktop() is false on TVs, consoles and watches now.',
         'deviceType' => 'deviceType() answers "other" for TVs, consoles and watches, which used to be "desktop".',
-        'browser' => 'browser() names Samsung Internet, Brave, Yandex Browser, DuckDuckGo, Tizen Browser (Samsung TVs) and in-app browsers, which used to be "Chrome" or "Safari".',
+        'browser' => 'browser() names Samsung Internet, Brave, Yandex Browser, DuckDuckGo, Tizen Browser (Samsung TVs) and in-app browsers (Instagram, Facebook, Threads, TikTok, X as "Twitter", Pinterest, the Google app...), which used to be "Chrome" or "Safari".',
         'robot' => 'robot() names come from this package\'s bot list, not crawler-detect\'s: check the names you compare it to.',
     ];
 

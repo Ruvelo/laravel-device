@@ -113,6 +113,21 @@ return [
     'Facebook in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/520.0.0.41.106;FBBV/765432100;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/18.6;FBSS/3;FBCR/;FBID/phone;FBLC/en_US;FBOP/80]', [
         'type' => 'phone', 'browser' => 'Facebook', 'os' => 'iOS',
     ]],
+    'Google app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/318.0.639535045 Mobile/15E148 Safari/604.1', [
+        'type' => 'phone', 'browser' => 'Google App', 'browser_version' => '318.0.639535045', 'os' => 'iOS', 'bot' => null,
+    ]],
+    'X (Twitter) in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/10.38', [
+        'type' => 'phone', 'browser' => 'Twitter', 'browser_version' => '10.38', 'os' => 'iOS',
+    ]],
+    'Threads in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Barcelona 324.0.0.29.108 (iPhone14,5; iOS 17_4; en_US; en; scale=3.00; 1170x2532; 591234567)', [
+        'type' => 'phone', 'browser' => 'Threads', 'browser_version' => '324.0.0.29.108', 'os' => 'iOS',
+    ]],
+    'Pinterest in-app on iPhone (not Pinterestbot)' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]', [
+        'type' => 'phone', 'browser' => 'Pinterest', 'os' => 'iOS', 'bot' => null,
+    ]],
+    'KakaoTalk in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.2.0', [
+        'type' => 'phone', 'browser' => 'KakaoTalk', 'browser_version' => '10.2.0', 'os' => 'iOS',
+    ]],
     'iOS web view' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', [
         'type' => 'phone', 'browser' => 'iOS WebView', 'os' => 'iOS',
     ]],
@@ -186,6 +201,24 @@ return [
     ]],
     'Opera Mini on Android' => ['Opera/9.80 (Android; Opera Mini/7.6.40234/191.248; U; en) Presto/2.12.423 Version/12.16', [
         'type' => 'phone', 'browser' => 'Opera Mini', 'os' => 'Android', 'engine' => 'Presto',
+    ]],
+    'Pinterest in-app on Android (not Pinterestbot)' => ['Mozilla/5.0 (Linux; Android 13; SM-S911B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.193 Mobile Safari/537.36 [Pinterest/Android]', [
+        'type' => 'phone', 'browser' => 'Pinterest', 'os' => 'Android', 'brand' => 'Samsung', 'bot' => null,
+    ]],
+    'Daum app on Android (not Daum\'s crawler)' => ['Mozilla/5.0 (Linux; Android 12; SM-G991N Build/SP1A.210812.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/119.0.6045.163 Mobile Safari/537.36 DaumApps/8.1.0 DaumDevice/mobile', [
+        'type' => 'phone', 'browser' => 'Daum', 'browser_version' => '8.1.0', 'os' => 'Android', 'bot' => null,
+    ]],
+    'NAVER in-app on Android' => ['Mozilla/5.0 (Linux; Android 13; SM-S918N Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/119.0.6045.193 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.1.2)', [
+        'type' => 'phone', 'browser' => 'NAVER', 'browser_version' => '12.1.2', 'os' => 'Android',
+    ]],
+    'KakaoTalk in-app on Android' => ['Mozilla/5.0 (Linux; Android 14; SM-S921N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0.6422.165 Mobile Safari/537.36;KAKAOTALK 2410200', [
+        'type' => 'phone', 'browser' => 'KakaoTalk', 'browser_version' => '2410200', 'os' => 'Android',
+    ]],
+    'X (Twitter) in-app on Android' => ['Mozilla/5.0 (Linux; Android 13; SM-G991B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.210 Mobile Safari/537.36 TwitterAndroid', [
+        'type' => 'phone', 'browser' => 'Twitter', 'os' => 'Android',
+    ]],
+    'Threads in-app on Android' => ['Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/AP1A.240305.019.A1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.119 Mobile Safari/537.36 Barcelona 321.0.0.39.106 Android (34/14; 420dpi; 1080x2205; Google/google; Pixel 7; panther; panther; en_US; 577210397)', [
+        'type' => 'phone', 'browser' => 'Threads', 'browser_version' => '321.0.0.39.106', 'os' => 'Android', 'brand' => 'Google',
     ]],
     'WeChat on Android' => ['Mozilla/5.0 (Linux; Android 13; V2227A Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/107.0.5304.141 Mobile Safari/537.36 XWEB/5235 MMWEBSDK/20230805 MMWEBID/2563 MicroMessenger/8.0.42.2460(0x28002A35) WeChat/arm64 Weixin NetType/WIFI Language/zh_CN ABI/arm64', [
         'type' => 'phone', 'browser' => 'WeChat', 'brand' => 'vivo',
@@ -280,6 +313,12 @@ return [
     ]],
     'YandexBot' => ['Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)', [
         'type' => 'bot', 'bot' => 'YandexBot', 'category' => 'search',
+    ]],
+    'Daum crawler' => ['Mozilla/5.0 (compatible; Daum/4.1; +http://cs.daum.net/faq/15/4118.html?faqId=28966)', [
+        'type' => 'bot', 'bot' => 'Daum', 'category' => 'search',
+    ]],
+    'Daumoa' => ['Mozilla/5.0 (compatible; MSIE or Firefox mutant; not on Windows server;) Daumoa/4.0', [
+        'type' => 'bot', 'bot' => 'Daum', 'category' => 'search',
     ]],
     'Baiduspider' => ['Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)', [
         'type' => 'bot', 'bot' => 'Baiduspider',
@@ -393,6 +432,12 @@ return [
     ]],
 
     // --- Link previews, SEO, monitoring, tools ------------------------------
+    'Pinterestbot' => ['Mozilla/5.0 (compatible; Pinterestbot/1.0; +http://www.pinterest.com/bot.html)', [
+        'type' => 'bot', 'bot' => 'Pinterestbot', 'category' => 'social',
+    ]],
+    'Pinterest (older crawler)' => ['Pinterest/0.2 (+http://www.pinterest.com/bot.html)', [
+        'type' => 'bot', 'bot' => 'Pinterestbot', 'category' => 'social',
+    ]],
     'facebookexternalhit' => ['facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', [
         'type' => 'bot', 'bot' => 'Facebook', 'category' => 'social',
     ]],

@@ -165,7 +165,8 @@ final class Bots
             ['MojeekBot', 'MojeekBot', BotCategory::Search],
             ['coccocbot', 'coccocbot', BotCategory::Search],
             ['Exabot', 'Exabot', BotCategory::Search],
-            ['Daum(?:oa)?', 'Daum', BotCategory::Search],
+            // Daum's crawler, not the Daum app ("DaumApps/").
+            ['\bDaum(?:oa)?/\d', 'Daum', BotCategory::Search],
             ['ia_archiver', 'Alexa', BotCategory::Archiver],
             ['archive\.org_bot', 'Internet Archive', BotCategory::Archiver],
             ['heritrix', 'Heritrix', BotCategory::Archiver],
@@ -179,7 +180,8 @@ final class Bots
             ['Discordbot', 'Discordbot', BotCategory::Social],
             ['TelegramBot', 'TelegramBot', BotCategory::Social],
             ['WhatsApp/', 'WhatsApp', BotCategory::Social],
-            ['Pinterest(?:bot)?/', 'Pinterestbot', BotCategory::Social],
+            // Pinterestbot, not the Pinterest app ("[Pinterest/iOS]").
+            ['Pinterest(?:bot)?/\d', 'Pinterestbot', BotCategory::Social],
             ['redditbot', 'Redditbot', BotCategory::Social],
             ['Embedly', 'Embedly', BotCategory::Social],
             ['Iframely', 'Iframely', BotCategory::Social],

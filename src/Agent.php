@@ -124,6 +124,12 @@ class Agent
         'Chromium' => 'Chromium/[VER]',
         'Instagram' => 'Instagram [VER]',
         'Facebook' => ['FBAV/[VER]', 'FB_IAB/[VER]'],
+        'Threads' => 'Barcelona [VER]',
+        'Twitter' => 'Twitter for (?:iPhone|iPad)/[VER]',
+        'NAVER' => 'NAVER\(inapp;[^)]*; ?[VER]\)',
+        'KakaoTalk' => 'KAKAOTALK[ /][VER]',
+        'Daum' => 'DaumApps/[VER]',
+        'Google App' => 'GSA/[VER]',
         'iPadOS' => ['CPU OS [VER]', 'Version/[VER]'],
     ];
 

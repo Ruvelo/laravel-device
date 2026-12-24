@@ -123,7 +123,7 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 ## Full feature list
 
 - **Device types**: desktop, phone, tablet, TV, games console, wearable, bot or unknown, as a `DeviceType` enum. TVs and consoles are no longer "desktops".
-- **Browsers**: Chrome, Edge, Firefox, Safari, Opera, Samsung Internet, Brave, Vivaldi, Yandex, DuckDuckGo, UC, Silk, Huawei, MIUI, Tizen Browser (Samsung TVs) and others, plus in-app browsers (Instagram, Facebook, TikTok, WeChat) and Android web views. Edge and the other Chromium browsers are never mistaken for Chrome.
+- **Browsers**: Chrome, Edge, Firefox, Safari, Opera, Samsung Internet, Brave, Vivaldi, Yandex, DuckDuckGo, UC, Silk, Huawei, MIUI, Tizen Browser (Samsung TVs) and others, plus in-app browsers (Instagram, Facebook, Threads, TikTok, Snapchat, X, Pinterest, LinkedIn, WeChat, LINE, KakaoTalk, NAVER, Daum, the Google app) and Android web views. Edge and the other Chromium browsers are never mistaken for Chrome.
 - **Operating systems**: Windows (10 vs 11 with Client Hints), macOS, iOS, iPadOS, Android, Fire OS, HarmonyOS, Chrome OS, Linux distributions, KaiOS, Tizen, webOS and more, with versions.
 - **Engines**: Blink, WebKit, Gecko, EdgeHTML, Trident, Presto.
 - **Maker and model** for Android phones and tablets, iPhones, iPads, Macs, TVs and consoles, when the User-Agent or Client Hints give it away.

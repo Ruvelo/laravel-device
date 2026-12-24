@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "version": "2026.12.03",
+    "version": "2026.12.24",
     "rules": [
         {"pattern":"ChatGPT-User","name":"ChatGPT-User","category":"ai-assistant"},
         {"pattern":"Claude-User","name":"Claude-User","category":"ai-assistant"},
@@ -81,7 +81,7 @@
         {"pattern":"MojeekBot","name":"MojeekBot","category":"search"},
         {"pattern":"coccocbot","name":"coccocbot","category":"search"},
         {"pattern":"Exabot","name":"Exabot","category":"search"},
-        {"pattern":"Daum(?:oa)?","name":"Daum","category":"search"},
+        {"pattern":"\\bDaum(?:oa)?/\\d","name":"Daum","category":"search"},
         {"pattern":"ia_archiver","name":"Alexa","category":"archiver"},
         {"pattern":"archive\\.org_bot","name":"Internet Archive","category":"archiver"},
         {"pattern":"heritrix","name":"Heritrix","category":"archiver"},
@@ -93,7 +93,7 @@
         {"pattern":"Discordbot","name":"Discordbot","category":"social"},
         {"pattern":"TelegramBot","name":"TelegramBot","category":"social"},
         {"pattern":"WhatsApp/","name":"WhatsApp","category":"social"},
-        {"pattern":"Pinterest(?:bot)?/","name":"Pinterestbot","category":"social"},
+        {"pattern":"Pinterest(?:bot)?/\\d","name":"Pinterestbot","category":"social"},
         {"pattern":"redditbot","name":"Redditbot","category":"social"},
         {"pattern":"Embedly","name":"Embedly","category":"social"},
         {"pattern":"Iframely","name":"Iframely","category":"social"},

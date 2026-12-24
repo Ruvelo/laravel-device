@@ -15,6 +15,15 @@ namespace Ruvelo\Device\Detection;
  */
 final class Browsers
 {
+    /**
+     * Apps that open links in their own browser. Client Hints can't name
+     * them (they send the system web view's brands), so the User-Agent wins.
+     */
+    public const IN_APP = [
+        'WeChat', 'Threads', 'Facebook', 'Instagram', 'TikTok', 'Snapchat', 'LinkedIn', 'Line',
+        'Twitter', 'Pinterest', 'NAVER', 'KakaoTalk', 'Daum', 'Google App',
+    ];
+
     /** Browsers built on Chromium that keep Chrome's token in their User-Agent. */
     public const CHROMIUM_BASED = [
         'Edge', 'Opera', 'Samsung Internet', 'Yandex Browser', 'UC Browser', 'Vivaldi', 'Brave',
@@ -66,12 +75,22 @@ final class Browsers
 
             // In-app browsers: links opened inside a social or chat app.
             ['WeChat', 'MicroMessenger/([\d.]+)'],
+            // Threads (Meta's codename "Barcelona") before Instagram, whose format it shares.
+            ['Threads', '\bBarcelona (\d+\.\d+\.\d+\.[\d.]+)'],
             ['Facebook', '\bFB(?:AV|_IAB)/([\d.]+)|\bFBAN/'],
             ['Instagram', '\bInstagram ([\d.]+)'],
             ['TikTok', '\b(?:musical_ly|TikTok)[_ /]([\d.]+)|BytedanceWebview'],
             ['Snapchat', '\bSnapchat/([\d.]+)'],
             ['LinkedIn', '\bLinkedInApp(?:/([\d.]+))?'],
             ['Line', '\bLine/([\d.]+)'],
+            // X's app still calls itself Twitter.
+            ['Twitter', '\bTwitter for (?:iPhone|iPad)(?:/([\d.]+))?|\bTwitterAndroid\b'],
+            ['Pinterest', '\[Pinterest/(?:iOS|Android)\]|\bPinterest for (?:iOS|iPad|Android)(?:/([\d.]+))?'],
+            ['NAVER', '\bNAVER\(inapp;(?:[^;)]*;){2} ?([\d.]+)\)|\bNAVER\(inapp;'],
+            ['KakaoTalk', '\bKAKAOTALK[ /]([\d.]+)'],
+            ['Daum', '\bDaumApps/([\d.]+)'],
+            // The Google app on iOS (on Android it's an Android WebView with "GSA/").
+            ['Google App', '\bGSA/([\d.]+)'],
 
             // The big ones.
             ['Firefox', '\b(?:Firefox|FxiOS)/([\d.]+)'],

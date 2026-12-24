@@ -128,6 +128,18 @@ final class AgentTest extends TestCase
         $this->assertSame('robot', $desktop->deviceType());
     }
 
+    public function test_in_app_browsers_are_not_robots(): void
+    {
+        $pinterest = $this->agent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]');
+        $this->assertFalse($pinterest->isRobot());
+        $this->assertSame('Pinterest', $pinterest->browser());
+        $this->assertTrue($pinterest->isPhone());
+
+        $google = $this->agent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/318.0.639535045 Mobile/15E148 Safari/604.1');
+        $this->assertSame('Google App', $google->browser());
+        $this->assertSame('318.0.639535045', $google->version('Google App'));
+    }
+
     public function test_modern_platforms_and_browsers(): void
     {
         $this->assertSame('OS X', $this->agent(UserAgents::SAFARI_MAC)->platform());

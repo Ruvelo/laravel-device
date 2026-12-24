@@ -34,7 +34,7 @@ final class BotList
     public const SCHEMA = 1;
 
     /** Bump (to the day's date) whenever Bots::builtInRules() changes, then run `composer bots`. */
-    public const BUILT_IN_VERSION = '2026.12.03';
+    public const BUILT_IN_VERSION = '2026.12.24';
 
     /** Refuse anything bigger: the built-in list is about 25 KB. */
     public const MAX_BYTES = 512 * 1024;

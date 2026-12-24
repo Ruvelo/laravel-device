@@ -10,8 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 - `Device::formFactor()`: the kind of hardware the User-Agent describes. For people it's the `type`; for bots it's the device the bot says it is (`Phone` for Googlebot Smartphone, AdsBot-Google-Mobile, Applebot's iPhone crawler and Lighthouse's mobile run; `Unknown` for bots that don't say). In JSON it's `bot.form_factor`, only for bots that say.
 
+- In-app browsers: the Google app on iOS (`Google App`), X (`Twitter`, as its app still calls itself), Threads, Pinterest, NAVER, KakaoTalk and the Daum app. They were `Safari`, `iOS WebView`, `Android WebView` or, for Pinterest and Daum, bots.
+
 ### Fixed
 
+- The Pinterest app (`[Pinterest/iOS]`, `[Pinterest/Android]`) and the Daum app (`DaumApps/`) were bots (Pinterestbot and Daum's crawler). The bot patterns now need the crawlers' version: `Pinterestbot/1.0`, `Pinterest/0.2`, `Daum/4.1`, `Daumoa/4.0`. Bot list version 2026.12.24.
 - Bots with a phone's User-Agent are mobile again in the `Agent`, as in jenssegers/agent: for Googlebot Smartphone `isMobile()` and `isPhone()` are true and `deviceType()` is "phone". They were false and "robot". `isRobot()` and `robot()` are unchanged, `isDesktop()` stays false for every bot, and the typed `Device` keeps `type` = `Bot` (use `formFactor()`).
 
 - `Agent::version()`, `is()` and `match()` take `false` and `null` again, as jenssegers/agent did, and answer `false`. Under `declare(strict_types=1)`, `$agent->version($agent->browser())` threw a `TypeError` when there was no browser.
