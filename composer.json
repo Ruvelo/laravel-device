@@ -78,7 +78,13 @@
         "bots": "php bin/export-bot-list"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "openspout/openspout, via filament/actions: a dev dependency, installed only to analyse the Filament widget",
+                "PKSA-np4m-hwxw-9pty": "filament/schemas: a dev dependency, installed only to analyse the Filament widget"
+            }
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
