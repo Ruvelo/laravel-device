@@ -249,6 +249,45 @@ final class AgentTest extends TestCase
         $this->assertFalse($agent->isTablet(UserAgents::CHROME_ANDROID));
     }
 
+    public function test_set_user_agent_null_reads_the_headers_again(): void
+    {
+        $agent = new Agent(['HTTP_USER_AGENT' => UserAgents::IPHONE]);
+
+        $agent->setUserAgent(UserAgents::CURL);
+        $this->assertTrue($agent->isRobot());
+
+        $this->assertSame(UserAgents::IPHONE, $agent->setUserAgent(null));
+        $this->assertSame(UserAgents::IPHONE, $agent->getUserAgent());
+        $this->assertTrue($agent->isPhone());
+    }
+
+    public function test_new_headers_reset_the_user_agent_like_mobile_detect(): void
+    {
+        $agent = new Agent(['HTTP_USER_AGENT' => UserAgents::IPHONE]);
+
+        $agent->setHttpHeaders(['HTTP_USER_AGENT' => UserAgents::FIREFOX_LINUX]);
+        $this->assertSame('Firefox', $agent->browser());
+
+        $agent->setHttpHeaders(['HTTP_ACCEPT' => 'text/html']);
+        $this->assertSame('', $agent->getUserAgent());
+        $this->assertFalse($agent->browser());
+    }
+
+    public function test_client_hints_survive_a_second_user_agent_header(): void
+    {
+        // A proxy that keeps the original in X-Original-User-Agent: Mobile Detect joins the two.
+        $agent = new Agent([
+            'HTTP_USER_AGENT' => UserAgents::CHROME_WINDOWS,
+            'HTTP_X_ORIGINAL_USER_AGENT' => UserAgents::CHROME_WINDOWS,
+            'HTTP_SEC_CH_UA' => '"Brave";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+            'HTTP_SEC_CH_UA_PLATFORM' => '"Windows"',
+        ]);
+
+        $this->assertSame(UserAgents::CHROME_WINDOWS.' '.UserAgents::CHROME_WINDOWS, $agent->getUserAgent());
+        $this->assertSame('Brave', $agent->browser());
+        $this->assertTrue($agent->toDevice()->usedClientHints);
+    }
+
     public function test_unknown_methods_throw(): void
     {
         $this->expectException(UnknownMethod::class);

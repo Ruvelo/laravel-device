@@ -181,7 +181,9 @@ class Agent
     }
 
     /**
-     * Set the headers to read from. Null reads the current request.
+     * Set the headers to read from. Null reads the current request. As in
+     * Mobile Detect, new headers reset the User-Agent: it's read from them
+     * again, and is empty when they have none.
      *
      * @param  array<array-key, mixed>|null  $httpHeaders
      */
@@ -201,17 +203,7 @@ class Agent
             }
         }
 
-        $userAgent = '';
-        foreach (self::USER_AGENT_HEADERS as $header) {
-            if (($this->getHttpHeader($header) ?? '') !== '') {
-                $userAgent .= $this->getHttpHeader($header).' ';
-            }
-        }
-
-        if ($userAgent !== '') {
-            $this->userAgent = trim($userAgent);
-        }
-
+        $this->userAgent = $this->userAgentFromHeaders();
         $this->device = null;
     }
 
@@ -236,12 +228,7 @@ class Agent
      */
     public function setUserAgent(?string $userAgent = null): ?string
     {
-        if ($userAgent !== null) {
-            $this->userAgent = trim($userAgent);
-        } elseif ($this->userAgent === null) {
-            $this->userAgent = '';
-        }
-
+        $this->userAgent = $userAgent === null ? $this->userAgentFromHeaders() : trim($userAgent);
         $this->device = null;
 
         return $this->userAgent;
@@ -645,12 +632,28 @@ class Agent
         $headers = $this->httpHeaders;
 
         // Client Hints describe the browser that sent the headers: ignore
-        // them when asked about some other User-Agent.
-        if ($userAgent !== ($this->getHttpHeader('HTTP_USER_AGENT') ?? '')) {
+        // them when asked about some other User-Agent. The headers' own may
+        // be several joined (a proxy's X-Original-User-Agent, Opera Mini's
+        // phone header), and is still theirs.
+        $own = [$this->getHttpHeader('HTTP_USER_AGENT') ?? '', $this->userAgentFromHeaders()];
+        if (! in_array($userAgent, $own, true)) {
             $headers = array_filter($headers, fn (string $name) => ! str_contains(strtoupper($name), 'SEC_CH_UA'), ARRAY_FILTER_USE_KEY);
         }
 
         return self::detector()->fromUserAgent($userAgent, $headers);
+    }
+
+    /** The User-Agent the headers give, joined from every header Mobile Detect reads it from. */
+    private function userAgentFromHeaders(): string
+    {
+        $userAgent = '';
+        foreach (self::USER_AGENT_HEADERS as $header) {
+            if (($value = $this->getHttpHeader($header) ?? '') !== '') {
+                $userAgent .= $value.' ';
+            }
+        }
+
+        return trim($userAgent);
     }
 
     private function formatVersion(string $version, string $type): string|float
