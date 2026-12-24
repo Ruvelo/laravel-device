@@ -304,7 +304,7 @@ What each hint changes:
 | `Sec-CH-UA-Form-Factors` | when asked | Tablet, phone or watch |
 | `Sec-CH-UA-Arch`, `-Bitness` | when asked | `$device->architecture` ("x86", "arm") and `$device->bitness` ("64") |
 
-`$device->usedClientHints` tells you whether hints changed the answer.
+`$device->usedClientHints` tells you whether hints changed the answer. Where the User-Agent knows better, it wins: in-app browsers (Instagram, Facebook, TikTok...) send their web view's brands, Vivaldi and Electron apps send only "Chromium", so their User-Agent names them.
 
 Good to know:
 

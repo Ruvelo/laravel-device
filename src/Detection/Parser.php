@@ -43,7 +43,7 @@ final class Parser
         $usedHints = false;
 
         if ($hints->present()) {
-            [$browser, $os, $usedHints] = $this->applyHints($hints, $browser, $os);
+            [$browser, $os, $usedHints] = $this->applyHints($hints, $browser, $os, $userAgent);
         }
 
         $type = DeviceType::Unknown;
@@ -117,22 +117,24 @@ final class Parser
 
     /**
      * Client Hints win over the User-Agent, which Chromium has frozen, except
-     * where the User-Agent is more specific: Vivaldi sends only "Chromium".
+     * where the User-Agent is more specific: Vivaldi sends only "Chromium",
+     * an in-app browser sends its web view's brands, and an Electron app
+     * (Slack, VS Code) sends "Chromium" with a Chrome User-Agent.
      *
      * @param  array{name: string, version: string|null}|null  $browser
      * @param  array{name: string, version: string|null}|null  $os
      * @return array{0: array{name: string, version: string|null}|null, 1: array{name: string, version: string|null}|null, 2: bool}
      */
-    private function applyHints(ClientHints $hints, ?array $browser, ?array $os): array
+    private function applyHints(ClientHints $hints, ?array $browser, ?array $os, string $userAgent): array
     {
         $used = false;
         $hinted = $hints->browser();
 
-        if ($hinted !== null) {
-            $generic = in_array($hinted['name'], ['Chrome', 'Chromium'], true);
+        if ($hinted !== null && ! in_array($browser['name'] ?? null, Browsers::IN_APP, true)) {
+            $generic = in_array($hinted['name'], ['Chrome', 'Chromium', 'Android WebView'], true);
             $uaIsMoreSpecific = $browser !== null
                 && in_array($browser['name'], Browsers::CHROMIUM_BASED, true)
-                && ! in_array($browser['name'], ['Chrome', 'Chromium'], true);
+                && (! in_array($browser['name'], ['Chrome', 'Chromium'], true) || str_contains($userAgent, 'Electron/'));
 
             if (! ($generic && $uaIsMoreSpecific)) {
                 // Sec-CH-UA alone carries only the major version; the User-Agent says as much.
