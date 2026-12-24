@@ -670,7 +670,8 @@ $this->app->instance(DnsResolver::class, new FakeDns(
 
 - **Proxies and CDNs**: verification and per-bot throttling read `$request->ip()`. Configure [trusted proxies](https://laravel.com/docs/requests#configuring-trusted-proxies) (Cloudflare, a load balancer) so it's the visitor's address.
 - **Scheduler**: `Schedule::command('device:sync-bot-ranges')->weekly()`, as in [Installation](#installation). Each server reads its own ranges file, so don't add `onOneServer()` unless `bots.verification.ranges_path` points at storage they share. Run it in your deploy script too, so a fresh server starts with ranges.
-- **Octane and queues**: the ranges file is re-read within a minute of a sync; nothing else is kept between requests.
+- **Octane and queues**: the ranges file is re-read within a minute of a sync. Detection answers are remembered for the life of the worker (up to 500 User-Agents, the oldest dropped first) and the bot list is read once, so restart workers after `device:update`.
+- **`cache.store`**: usually not worth it. Parsing a new User-Agent takes about 70 µs and answers are already remembered in memory; a Redis or database round trip often costs as much as parsing. Set it only for a fast store close to PHP, and measure with your own traffic first.
 - **Route caching**: the optional `/robots.txt` and `/llms.txt` routes use a controller, so `route:cache` keeps them.
 - **Cache**: throttling uses Laravel's rate limiter (the default cache store); DNS answers use `bots.verification.dns_cache_store`; Insights counters use `insights.cache_store` (or a table with the `database` driver). Counters are shared by every server using the same store.
 - **Bot list updates**: `device:update` writes `bot_list.path` on the server it runs on. With several servers, run it on each (or point `bot_list.path` at shared storage), and restart Octane or queue workers afterwards: they read the list once.
@@ -681,7 +682,7 @@ The package keeps its own rule tables, in [`src/Detection`](src/Detection), orde
 
 The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.03", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
 
-Each answer is kept in memory for as long as PHP keeps the detector: one request under PHP-FPM, the whole worker under Octane or `queue:work`, up to 500 User-Agents, so long-running workers don't grow. The bot list is matched as a few combined regular expressions rather than one per bot, so a visitor who isn't a bot costs a handful of `preg_match()` calls. Set `cache.store` to share answers between processes; entries are keyed by the rules' version, the bot list's version and Mobile Detect's, so an update never serves stale answers. (A test pins the rules' version to a hash of the detection code, so a change can't ship without it.)
+Each answer is kept in memory for as long as PHP keeps the detector: one request under PHP-FPM, the whole worker under Octane or `queue:work`, up to 500 User-Agents, so long-running workers don't grow. The bot list is matched as a few combined regular expressions rather than one per bot, so a visitor who isn't a bot costs a handful of `preg_match()` calls. `cache.store` shares answers between processes; entries are keyed by the rules' version, the bot list's version and Mobile Detect's, so an update never serves stale answers. (A test pins the rules' version to a hash of the detection code, so a change can't ship without it.)
 
 To see which rule decided what for one User-Agent, run `php artisan device:explain "<user-agent>"`.
 
@@ -749,7 +750,7 @@ php artisan vendor:publish --tag=device-config
 | `bot_list.path` | `storage/app/device/bots.json` (`DEVICE_BOT_LIST_PATH`) | Where `device:update` stores the downloaded list; `null` ignores downloaded lists |
 | `bot_list.url` | this repository's `resources/bots.json` on `main` (`DEVICE_BOT_LIST_URL`) | Where `device:update` downloads from (https only; the checksum is read from the same URL plus `.sha256`) |
 | `bot_list.timeout` | `10` | Seconds before a download gives up |
-| `cache.store` | `null` (`DEVICE_CACHE_STORE`) | A cache store to share answers between requests; memory only when null |
+| `cache.store` | `null` (`DEVICE_CACHE_STORE`) | A cache store to share answers between requests and processes; memory only when null, which is usually fastest (see [In production](#in-production)) |
 | `cache.ttl` | one week | How long cached answers live |
 | `ipad_cookie` | `device_ipad` | The cookie `@detectIpad` sets; `null` turns it off |
 | `max_length` | `1000` | Longer User-Agents are cut before parsing |
@@ -786,6 +787,44 @@ Nothing to do: every addition is opt-in, and the API, config keys and JSON shape
 - **`Sec-CH-UA` GREASE brands with leading punctuation**, like MDN's `"(Not(A:Brand"`, are now ignored. A Chromium build that sends only that and `"Chromium"` used to come out as a browser named "(Not(A:Brand"; it's now "Chromium".
 - **The bot list now lives in one format** shared with downloads. `Bots::rules()` returns the list in use; the built-in one is `Bots::builtInRules()`.
 - **Cached answers** (with `cache.store` set) are keyed by the bot list's version too, so they're recomputed once after the upgrade, and again whenever `device:update` stores a newer list.
+
+## Questions
+
+**Does it work with Laravel 10 or 11, or PHP 8.2?** No. It needs Laravel 12.4.1+ or 13 and PHP 8.3+, which is what CI tests, and Composer will refuse it elsewhere. On older apps, stay on jenssegers/agent until you upgrade Laravel.
+
+**Can I use it outside Laravel?** Partly. It requires `laravel/framework`, but the detection doesn't need a booted app: `(new \Ruvelo\Device\Detector)->fromUserAgent($userAgent)` and `new \Ruvelo\Device\Agent` work with Composer's autoloader alone. Configuration, the cache, middleware, Blade and commands need Laravel. For a framework-agnostic parser, see the comparison below.
+
+**Can it be installed next to jenssegers/agent, or Mobile Detect 2 or 3?** No. jenssegers/agent needs Mobile Detect 2 and this package needs Mobile Detect 4, which Composer can't install together; the same goes for any package that needs Mobile Detect 2 or 3. `composer why mobiledetect/mobiledetectlib` names the package holding it back. [Moving from jenssegers/agent](#moving-from-jenssegersagent) has the order that works.
+
+**Why is my iPad a Mac?** Since iPadOS 13, Safari on an iPad asks for the desktop site and sends a Mac User-Agent, with nothing to tell them apart. Such visitors get `mightBeIpad()`; [iPads](#ipads) shows how a few lines of JavaScript confirm it. Chrome, Firefox and Edge on an iPad are caught, as they add their iOS token.
+
+**Is Googlebot mobile?** It's a bot: `type` is `Bot`, and `$device->isMobile()` and `@mobile` are false for every bot. `formFactor()` says what it crawls as: `Phone` for Googlebot Smartphone. jenssegers/agent's `Agent::isMobile()` keeps its old answer (true). See [Bots](#bots).
+
+**My pages are cached by a CDN or a page cache. Does that matter?** Yes: if the HTML differs by device, a cache that ignores the User-Agent serves the first visitor's version to everyone. Vary the cache on the User-Agent (or on a device class your CDN computes), and on the `Sec-CH-UA-*` hints you rely on, or render the differences with CSS and JavaScript instead.
+
+**My Dusk tests see a bot.** Headless Chrome sends `HeadlessChrome`, which is a `Tool` bot. Give the Dusk driver a real User-Agent (`--user-agent=` in `DuskTestCase`'s Chrome options), or test device-dependent pages with [`asDevice()`](#in-your-tests) in feature tests.
+
+**What about queued jobs?** A job has no request, so `Device::fromRequest()` there sees an empty one. Pass the User-Agent (and any hints) to the job and detect inside it: `app(Detector::class)->fromUserAgent($userAgent, $headers)`. A `Device` also survives `toArray()` and `Device::fromArray()`.
+
+**Another package already has `@mobile` and `@desktop` Blade directives.** hisorange/browser-detect, for one, registers directives with the same names. Set `blade_directives` to `false` in `config/device.php` and this package registers none, so the other's stay.
+
+## Compared with other packages
+
+What each one is for, from its own documentation. No speed figures: they're measured differently and depend on the machine.
+
+| | This package | jenssegers/agent | matomo/device-detector | whichbrowser/parser | mobiledetect/mobiledetectlib | hisorange/browser-detect |
+|---|---|---|---|---|---|---|
+| Kind | Laravel package | Laravel package, last released in 2020 | Framework-agnostic library | Framework-agnostic library | Framework-agnostic library | Laravel package |
+| Licence | MIT | MIT | LGPL-3.0 | MIT | MIT | MIT |
+| Browser, system, engine | Yes | Yes | Yes | Yes | Versions only | Yes |
+| Phone or tablet | Yes | Yes (Mobile Detect 2) | Yes | Yes | Yes: what it's for | Yes |
+| Brand and model | Common makers | Device names (Mobile Detect) | Yes, the most detailed | Yes | Device names | Yes |
+| Bot detection | Categories (search, AI training, AI search, AI assistant...) | Yes (Crawler Detect) | Yes, with categories | Yes | No | Yes |
+| Bot verification by IP or DNS | Yes | No | No | No | No | No |
+| Client Hints | Yes | No | Yes | No | No | Not documented |
+| jenssegers/agent's API | Yes, as `Agent` | Yes | No | No | No (version 2 was its parent class) | No |
+
+Pick matomo/device-detector when you need the widest coverage of devices and apps and don't mind its size or the LGPL; Mobile Detect alone when phone or tablet is all you need, anywhere in PHP.
 
 ## Contributing
 
