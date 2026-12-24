@@ -51,9 +51,9 @@ final class Parser
         $mightBeIpad = false;
         $osName = $os['name'] ?? null;
 
-        if ($bot !== null) {
-            $type = DeviceType::Bot;
-        } elseif ($userAgent === 'Amazon CloudFront') {
+        // Worked out for bots too: Googlebot Smartphone is still a phone, as
+        // jenssegers/agent's isMobile() said. The type says Bot, formFactor() the rest.
+        if ($userAgent === 'Amazon CloudFront') {
             $type = $this->cloudFront($headers);
         } elseif (($special = Hardware::special($userAgent)) !== null) {
             ['type' => $type, 'brand' => $brand, 'model' => $model] = $special;
@@ -88,8 +88,12 @@ final class Parser
             $type = $this->mobileDetectType($userAgent);
         }
 
+        $formFactor = null;
         if ($bot !== null) {
+            $formFactor = $type;
+            $type = DeviceType::Bot;
             $brand = $model = null;
+            $mightBeIpad = false;
         }
 
         return new Device(
@@ -107,6 +111,7 @@ final class Parser
             mightBeIpad: $mightBeIpad,
             architecture: $bot === null ? $hints->architecture : null,
             bitness: $bot === null ? $hints->bitness : null,
+            botFormFactor: $formFactor,
         );
     }
 

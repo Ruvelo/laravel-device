@@ -246,25 +246,26 @@ class Agent
     }
 
     /**
-     * Phones and tablets.
+     * Phones and tablets, bots included: Googlebot Smartphone is mobile, as
+     * in jenssegers/agent.
      *
      * @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers, for this answer only
      */
     public function isMobile(?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        return $this->deviceFor($userAgent, $httpHeaders)->isMobile();
+        return $this->deviceFor($userAgent, $httpHeaders)->formFactor()->isMobile();
     }
 
     /** @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers, for this answer only */
     public function isTablet(?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        return $this->deviceFor($userAgent, $httpHeaders)->isTablet();
+        return $this->deviceFor($userAgent, $httpHeaders)->formFactor() === DeviceType::Tablet;
     }
 
     /** @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers, for this answer only */
     public function isPhone(?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        return $this->deviceFor($userAgent, $httpHeaders)->isPhone();
+        return $this->deviceFor($userAgent, $httpHeaders)->formFactor() === DeviceType::Phone;
     }
 
     /**
@@ -283,7 +284,7 @@ class Agent
         return $this->deviceFor($userAgent)->isBot;
     }
 
-    /** "desktop", "phone", "tablet", "robot" or "other". */
+    /** "desktop", "phone", "tablet", "robot" or "other". A bot with a phone's User-Agent is a "phone", as in jenssegers/agent. */
     public function deviceType(?string $userAgent = null): string
     {
         return match (true) {
@@ -395,9 +396,9 @@ class Agent
             'console' => $device->isConsole(),
             'watch', 'wearable' => $device->isWearable(),
             'bot', 'robot' => $device->isBot,
-            'mobile' => $device->isMobile(),
-            'phone' => $device->isPhone(),
-            'tablet' => $device->isTablet(),
+            'mobile' => $device->formFactor()->isMobile(),
+            'phone' => $device->formFactor() === DeviceType::Phone,
+            'tablet' => $device->formFactor() === DeviceType::Tablet,
             'desktop' => self::desktop($device),
             default => null,
         };

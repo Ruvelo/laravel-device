@@ -109,6 +109,25 @@ final class AgentTest extends TestCase
         $this->assertSame('Googlebot', $this->agent(UserAgents::GOOGLEBOT)->robot());
     }
 
+    public function test_bots_with_a_phone_user_agent_are_mobile_as_in_jenssegers(): void
+    {
+        $smartphone = $this->agent(UserAgents::GOOGLEBOT_SMARTPHONE);
+
+        $this->assertTrue($smartphone->isRobot());
+        $this->assertTrue($smartphone->isMobile());
+        $this->assertTrue($smartphone->isPhone());
+        $this->assertFalse($smartphone->isTablet());
+        $this->assertFalse($smartphone->isDesktop());
+        $this->assertTrue($smartphone->is('mobile'));
+        $this->assertSame('phone', $smartphone->deviceType());
+        $this->assertSame('Googlebot', $smartphone->robot());
+
+        $desktop = $this->agent(UserAgents::GOOGLEBOT);
+        $this->assertFalse($desktop->isMobile());
+        $this->assertFalse($desktop->isDesktop());
+        $this->assertSame('robot', $desktop->deviceType());
+    }
+
     public function test_modern_platforms_and_browsers(): void
     {
         $this->assertSame('OS X', $this->agent(UserAgents::SAFARI_MAC)->platform());

@@ -77,6 +77,21 @@ final class DeviceTest extends TestCase
         $this->assertSame('AI crawler', BotCategory::AiCrawler->label());
     }
 
+    public function test_bots_keep_the_form_factor_their_user_agent_describes(): void
+    {
+        $smartphone = Device::fromUserAgent(UserAgents::GOOGLEBOT_SMARTPHONE);
+
+        $this->assertSame(DeviceType::Bot, $smartphone->type);
+        $this->assertFalse($smartphone->isMobile());
+        $this->assertSame(DeviceType::Phone, $smartphone->formFactor());
+        $this->assertSame(DeviceType::Unknown, Device::fromUserAgent(UserAgents::GOOGLEBOT)->formFactor());
+        $this->assertSame(DeviceType::Tablet, Device::fromUserAgent(UserAgents::IPAD)->formFactor());
+
+        $this->assertSame('phone', $smartphone->toArray()['bot']['form_factor'] ?? null);
+        $this->assertArrayNotHasKey('form_factor', (array) Device::fromUserAgent(UserAgents::GPTBOT)->toArray()['bot']);
+        $this->assertSame(DeviceType::Phone, Device::fromArray($smartphone->toArray())?->formFactor());
+    }
+
     public function test_languages_come_from_accept_language(): void
     {
         $device = Device::fromUserAgent(UserAgents::SAFARI_MAC, ['Accept-Language' => 'fr-BE, fr;q=0.9, en;q=0.7, *;q=0.5, de;q=0']);
@@ -127,7 +142,7 @@ final class DeviceTest extends TestCase
 
     public function test_from_array_round_trips(): void
     {
-        foreach ([UserAgents::IPHONE, UserAgents::GPTBOT, UserAgents::SAFARI_MAC, ''] as $ua) {
+        foreach ([UserAgents::IPHONE, UserAgents::GPTBOT, UserAgents::GOOGLEBOT_SMARTPHONE, UserAgents::SAFARI_MAC, ''] as $ua) {
             $device = Device::fromUserAgent($ua, ['Accept-Language' => 'nl']);
 
             $this->assertEquals($device, Device::fromArray($device->toArray()));

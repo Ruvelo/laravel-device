@@ -6,7 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Device::formFactor()`: the kind of hardware the User-Agent describes. For people it's the `type`; for bots it's the device the bot says it is (`Phone` for Googlebot Smartphone, AdsBot-Google-Mobile, Applebot's iPhone crawler and Lighthouse's mobile run; `Unknown` for bots that don't say). In JSON it's `bot.form_factor`, only for bots that say.
+
 ### Fixed
+
+- Bots with a phone's User-Agent are mobile again in the `Agent`, as in jenssegers/agent: for Googlebot Smartphone `isMobile()` and `isPhone()` are true and `deviceType()` is "phone". They were false and "robot". `isRobot()` and `robot()` are unchanged, `isDesktop()` stays false for every bot, and the typed `Device` keeps `type` = `Bot` (use `formFactor()`).
 
 - `Agent::version()`, `is()` and `match()` take `false` and `null` again, as jenssegers/agent did, and answer `false`. Under `declare(strict_types=1)`, `$agent->version($agent->browser())` threw a `TypeError` when there was no browser.
 - `Agent::is($key, $userAgent, $httpHeaders)` uses the User-Agent and headers it's given, as Mobile Detect does; it ignored them. `isMobile()`, `isTablet()`, `isPhone()` and `isDesktop()` now read the `$httpHeaders` they're given too (their Client Hints included). Unlike Mobile Detect, the agent itself isn't changed: the arguments count for that answer only.

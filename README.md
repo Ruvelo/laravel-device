@@ -245,6 +245,14 @@ $device->isAiBot();      // true for AiCrawler, AiSearch and AiAssistant
 | `Tool` | curl, Wget, python-requests, Go-http-client, Guzzle, Postman, HeadlessChrome... |
 | `Other` | anything else that calls itself a bot, crawler or spider |
 
+A bot's `type` is always `DeviceType::Bot`, so `@mobile` and `$device->isMobile()` are false for crawlers. Many crawl as a phone, though, and `formFactor()` tells which: `Phone` for Googlebot Smartphone, AdsBot-Google-Mobile or Lighthouse's mobile run, `Desktop` for Lighthouse on desktop, `Unknown` for bots that don't say. To serve crawlers the same page a phone gets:
+
+```php
+$device->formFactor()->isMobile();   // true for people on phones and tablets, and for Googlebot Smartphone
+```
+
+The `Agent` does this already: `Agent::isMobile()` is true for Googlebot Smartphone, as it was in jenssegers/agent.
+
 A User-Agent is only a claim: anyone can send "Googlebot". If you grant crawlers anything, [verify them](#verifying-bots). Google-Extended and Applebot-Extended are robots.txt names; their owners crawl as Googlebot and Applebot, so expect them only from impostors.
 
 ### Keeping the bot list current
@@ -536,6 +544,7 @@ $bot->isVerified();                                // true, false or null
 | Property | Type | |
 |---|---|---|
 | `type` | `DeviceType` | `Desktop`, `Phone`, `Tablet`, `Tv`, `Console`, `Wearable`, `Bot`, `Unknown` |
+| `formFactor()` | `DeviceType` | The hardware the User-Agent describes: the `type` for people; for bots, the device they say they are (`Phone` for Googlebot Smartphone), or `Unknown` |
 | `browser`, `os`, `engine` | `Browser`, `OperatingSystem`, `Engine` | Each with `name` and `version` (strings or null), `major()`, `atLeast()`, `is()`, `known()` |
 | `brand`, `model` | `?string` | "Apple"/"iPhone", "Samsung"/"SM-S938B", "Sony"/"PlayStation 5" |
 | `isBot`, `botName`, `botCategory` | `bool`, `?string`, `?BotCategory` | |
@@ -566,7 +575,7 @@ $bot->isVerified();                                // true, false or null
 }
 ```
 
-For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`. When the browser sent `Sec-CH-UA-Arch` or `-Bitness`, `architecture` and `bitness` are added after `user_agent`. `Device::fromArray()` reads it all back.
+For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`, with `"form_factor": "phone"` added for a bot that says what device it is. When the browser sent `Sec-CH-UA-Arch` or `-Bitness`, `architecture` and `bitness` are added after `user_agent`. `Device::fromArray()` reads it all back.
 
 ### Middleware
 

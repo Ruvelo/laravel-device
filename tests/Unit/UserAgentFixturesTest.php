@@ -24,6 +24,7 @@ final class UserAgentFixturesTest extends TestCase
 
         $actual = [
             'type' => $device->type->value,
+            'form_factor' => $device->formFactor()->value,
             'browser' => $device->browser->name,
             'browser_version' => $device->browser->version,
             'os' => $device->os->name,
@@ -42,5 +43,9 @@ final class UserAgentFixturesTest extends TestCase
 
         $this->assertSame($expected, $actual, $userAgent);
         $this->assertSame($device->type->value === 'bot', $device->isBot);
+
+        if (! $device->isBot) {
+            $this->assertSame($device->type, $device->formFactor());
+        }
     }
 }

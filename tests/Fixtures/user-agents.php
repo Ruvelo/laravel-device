@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Real User-Agent strings and what the package should make of them.
  *
  * Each entry: [User-Agent, expected]. Only the keys given are checked:
- * type, browser, browser_version, os, os_version, engine, brand, model, bot, category.
+ * type, form_factor, browser, browser_version, os, os_version, engine, brand, model, bot, category.
  * A null value asserts that nothing was detected.
  */
 
@@ -258,19 +258,25 @@ return [
 
     // --- Search engines -------------------------------------------------------
     'Googlebot' => ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', [
-        'type' => 'bot', 'bot' => 'Googlebot', 'category' => 'search',
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'Googlebot', 'category' => 'search',
     ]],
     'Googlebot smartphone' => ['Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.54 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', [
-        'type' => 'bot', 'bot' => 'Googlebot', 'category' => 'search', 'brand' => null, 'model' => null,
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Googlebot', 'category' => 'search', 'brand' => null, 'model' => null,
+    ]],
+    'AdsBot-Google-Mobile' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 14_7_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1.2 Mobile/15E148 Safari/604.1 (compatible; AdsBot-Google-Mobile; +http://www.google.com/mobile/adsbot.html)', [
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'AdsBot-Google', 'category' => 'search', 'os' => 'iOS',
     ]],
     'Bingbot' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36', [
-        'type' => 'bot', 'bot' => 'Bingbot', 'category' => 'search',
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'Bingbot', 'category' => 'search',
     ]],
     'DuckDuckBot' => ['DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)', [
         'type' => 'bot', 'bot' => 'DuckDuckBot', 'category' => 'search',
     ]],
     'Applebot' => ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)', [
-        'type' => 'bot', 'bot' => 'Applebot', 'category' => 'search',
+        'type' => 'bot', 'form_factor' => 'desktop', 'bot' => 'Applebot', 'category' => 'search',
+    ]],
+    'Applebot (iPhone)' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 (Applebot/0.1; +http://www.apple.com/go/applebot)', [
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Applebot', 'category' => 'search', 'brand' => null, 'model' => null,
     ]],
     'YandexBot' => ['Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)', [
         'type' => 'bot', 'bot' => 'YandexBot', 'category' => 'search',
@@ -281,7 +287,7 @@ return [
 
     // --- AI -------------------------------------------------------------------
     'GPTBot' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.3; +https://openai.com/gptbot)', [
-        'type' => 'bot', 'bot' => 'GPTBot', 'category' => 'ai-crawler',
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'GPTBot', 'category' => 'ai-crawler',
     ]],
     'ChatGPT-User' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot', [
         'type' => 'bot', 'bot' => 'ChatGPT-User', 'category' => 'ai-assistant',
@@ -308,7 +314,7 @@ return [
         'type' => 'bot', 'bot' => 'Google-Extended', 'category' => 'ai-crawler',
     ]],
     'Bytespider' => ['Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)', [
-        'type' => 'bot', 'bot' => 'Bytespider', 'category' => 'ai-crawler',
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Bytespider', 'category' => 'ai-crawler',
     ]],
     'CCBot' => ['CCBot/2.0 (https://commoncrawl.org/faq/)', [
         'type' => 'bot', 'bot' => 'CCBot', 'category' => 'ai-crawler',
@@ -415,16 +421,19 @@ return [
         'type' => 'bot', 'bot' => 'UptimeRobot', 'category' => 'monitoring',
     ]],
     'Lighthouse' => ['Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse', [
-        'type' => 'bot', 'bot' => 'Lighthouse', 'category' => 'monitoring',
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Lighthouse', 'category' => 'monitoring',
+    ]],
+    'Lighthouse (desktop)' => ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Chrome-Lighthouse', [
+        'type' => 'bot', 'form_factor' => 'desktop', 'bot' => 'Lighthouse', 'category' => 'monitoring',
     ]],
     'Feedly' => ['Feedly/1.0 (+http://www.feedly.com/fetcher.html; 12 subscribers; like FeedFetcher-Google)', [
         'type' => 'bot', 'bot' => 'Feedly', 'category' => 'feed',
     ]],
     'Headless Chrome' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.0.0 Safari/537.36', [
-        'type' => 'bot', 'bot' => 'HeadlessChrome', 'category' => 'tool', 'browser' => 'Headless Chrome',
+        'type' => 'bot', 'form_factor' => 'desktop', 'bot' => 'HeadlessChrome', 'category' => 'tool', 'browser' => 'Headless Chrome',
     ]],
     'curl' => ['curl/8.14.1', [
-        'type' => 'bot', 'bot' => 'curl', 'category' => 'tool', 'browser' => null,
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'curl', 'category' => 'tool', 'browser' => null,
     ]],
     'python-requests' => ['python-requests/2.32.3', [
         'type' => 'bot', 'bot' => 'python-requests', 'category' => 'tool',
