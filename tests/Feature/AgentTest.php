@@ -200,6 +200,55 @@ final class AgentTest extends TestCase
         $this->assertTrue($agent->match('Android', UserAgents::CHROME_ANDROID));
     }
 
+    public function test_version_is_and_match_take_what_browser_and_platform_return(): void
+    {
+        // Under strict_types, as this file is: version($agent->browser()) must not throw when there's no browser.
+        $agent = $this->agent('Dart/3.2 (dart:io)');
+
+        $this->assertFalse($agent->browser());
+        $this->assertFalse($agent->version($agent->browser()));
+        $this->assertFalse($agent->version($agent->platform()));
+        $this->assertFalse($agent->version(null));
+        $this->assertFalse($agent->is($agent->browser()));
+        $this->assertFalse($agent->is(null));
+        $this->assertFalse($agent->match(false));
+        $this->assertSame('10.0', $this->agent(UserAgents::CHROME_WINDOWS)->version($this->agent(UserAgents::CHROME_WINDOWS)->platform()));
+    }
+
+    public function test_is_takes_another_user_agent_or_headers_like_mobile_detect(): void
+    {
+        $agent = $this->agent(UserAgents::CHROME_WINDOWS);
+
+        $this->assertTrue($agent->is('iPhone', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('iOS', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('Safari', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('mobile', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('iPhone', null, ['HTTP_USER_AGENT' => UserAgents::IPHONE]));
+        $this->assertFalse($agent->is('Windows', UserAgents::IPHONE));
+
+        // For that answer only: the agent still describes its own User-Agent.
+        $this->assertTrue($agent->is('Windows'));
+        $this->assertFalse($agent->is('iPhone'));
+        $this->assertSame(UserAgents::CHROME_WINDOWS, $agent->getUserAgent());
+    }
+
+    public function test_is_methods_read_the_headers_they_are_given(): void
+    {
+        $agent = $this->agent(UserAgents::CHROME_WINDOWS);
+        $phone = ['HTTP_USER_AGENT' => UserAgents::IPHONE];
+
+        $this->assertTrue($agent->isMobile(null, $phone));
+        $this->assertTrue($agent->isPhone(null, $phone));
+        $this->assertFalse($agent->isTablet(null, $phone));
+        $this->assertFalse($agent->isDesktop(null, $phone));
+        $this->assertTrue($agent->isDesktop());
+
+        // Client Hints in those headers describe that User-Agent.
+        $hints = ['HTTP_SEC_CH_UA_MOBILE' => '?0', 'HTTP_SEC_CH_UA_PLATFORM' => '"Android"'];
+        $this->assertTrue($agent->isTablet(UserAgents::CHROME_ANDROID, $hints));
+        $this->assertFalse($agent->isTablet(UserAgents::CHROME_ANDROID));
+    }
+
     public function test_unknown_methods_throw(): void
     {
         $this->expectException(UnknownMethod::class);

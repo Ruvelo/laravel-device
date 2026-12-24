@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `Agent::version()`, `is()` and `match()` take `false` and `null` again, as jenssegers/agent did, and answer `false`. Under `declare(strict_types=1)`, `$agent->version($agent->browser())` threw a `TypeError` when there was no browser.
+- `Agent::is($key, $userAgent, $httpHeaders)` uses the User-Agent and headers it's given, as Mobile Detect does; it ignored them. `isMobile()`, `isTablet()`, `isPhone()` and `isDesktop()` now read the `$httpHeaders` they're given too (their Client Hints included). Unlike Mobile Detect, the agent itself isn't changed: the arguments count for that answer only.
+
 ## [1.2.2] - 2026-12-16
 
 ### Fixed

@@ -261,36 +261,34 @@ class Agent
     /**
      * Phones and tablets.
      *
-     * @param  array<array-key, mixed>|null  $httpHeaders  Ignored; kept for compatibility
+     * @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers, for this answer only
      */
     public function isMobile(?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        return $this->deviceFor($userAgent)->isMobile();
+        return $this->deviceFor($userAgent, $httpHeaders)->isMobile();
     }
 
-    /** @param  array<array-key, mixed>|null  $httpHeaders  Ignored; kept for compatibility */
+    /** @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers, for this answer only */
     public function isTablet(?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        return $this->deviceFor($userAgent)->isTablet();
+        return $this->deviceFor($userAgent, $httpHeaders)->isTablet();
     }
 
-    /** @param  array<array-key, mixed>|null  $httpHeaders  Ignored; kept for compatibility */
+    /** @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers, for this answer only */
     public function isPhone(?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        return $this->deviceFor($userAgent)->isPhone();
+        return $this->deviceFor($userAgent, $httpHeaders)->isPhone();
     }
 
     /**
      * Not a phone, tablet, robot, TV, console or watch. As in jenssegers/agent,
      * an empty or unrecognised User-Agent counts as a desktop.
      *
-     * @param  array<array-key, mixed>|null  $httpHeaders  Ignored; kept for compatibility
+     * @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers, for this answer only
      */
     public function isDesktop(?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        $type = $this->deviceFor($userAgent)->type;
-
-        return $type === DeviceType::Desktop || $type === DeviceType::Unknown;
+        return self::desktop($this->deviceFor($userAgent, $httpHeaders));
     }
 
     public function isRobot(?string $userAgent = null): bool
@@ -313,17 +311,13 @@ class Agent
     /** The browser name ("Chrome", "Edge", "Safari", "IE"...), or false. */
     public function browser(?string $userAgent = null): string|false
     {
-        $name = $this->deviceFor($userAgent)->browser->name;
-
-        return $name === null ? false : (self::BROWSER_NAMES[$name] ?? $name);
+        return self::browserName($this->deviceFor($userAgent));
     }
 
     /** The operating system name ("Windows", "OS X", "iOS", "AndroidOS"...), or false. */
     public function platform(?string $userAgent = null): string|false
     {
-        $name = $this->deviceFor($userAgent)->os->name;
-
-        return $name === null ? false : (self::PLATFORM_NAMES[$name] ?? $name);
+        return self::platformName($this->deviceFor($userAgent));
     }
 
     /** The device name from Mobile Detect's lists ("iPhone", "iPad", "Macintosh", "Nexus"...), or false. */
@@ -349,10 +343,11 @@ class Agent
     /**
      * The version of a browser, operating system or device named like the
      * other methods return them: version('Chrome'), version($agent->platform()).
+     * False, as browser() and platform() return when they know nothing, gives false.
      */
-    public function version(string $propertyName, string $type = self::VERSION_TYPE_STRING): string|float|false
+    public function version(string|false|null $propertyName, string $type = self::VERSION_TYPE_STRING): string|float|false
     {
-        if ($propertyName === '') {
+        if (! is_string($propertyName) || $propertyName === '') {
             return false;
         }
 
@@ -391,13 +386,21 @@ class Agent
 
     /**
      * Check a property: is('Windows'), is('iPhone'), is('Chrome'), is('OS X').
+     * As in Mobile Detect, another User-Agent or set of headers can be given;
+     * unlike Mobile Detect, they're used for this answer only.
      *
      * Browser names are exact: unlike jenssegers/agent, is('Chrome') is false
      * on Edge, Opera and Samsung Internet, and is('Safari') is false on Chrome.
+     *
+     * @param  array<array-key, mixed>|null  $httpHeaders  $_SERVER-style headers
      */
-    public function is(string $key): bool
+    public function is(string|false|null $key, ?string $userAgent = null, ?array $httpHeaders = null): bool
     {
-        $device = $this->toDevice();
+        if (! is_string($key) || $key === '') {
+            return false;
+        }
+
+        [$device, $userAgent] = $this->subject($userAgent, $httpHeaders);
         $wanted = self::key($key);
 
         $type = match ($wanted) {
@@ -408,7 +411,7 @@ class Agent
             'mobile' => $device->isMobile(),
             'phone' => $device->isPhone(),
             'tablet' => $device->isTablet(),
-            'desktop' => $this->isDesktop(),
+            'desktop' => self::desktop($device),
             default => null,
         };
 
@@ -417,12 +420,12 @@ class Agent
         }
 
         if (in_array($wanted, self::browserKeys(), true)) {
-            return self::key((string) $this->browser()) === $wanted;
+            return self::key((string) self::browserName($device)) === $wanted;
         }
 
         // What we detected ("iPadOS", "Samsung", "Pixel 9") answers first...
         $detected = array_map(self::key(...), array_filter([
-            (string) $this->platform(), $device->os->name, $device->browser->name, $device->brand, $device->model,
+            (string) self::platformName($device), $device->os->name, $device->browser->name, $device->brand, $device->model,
         ]));
 
         if (in_array($wanted, $detected, true)) {
@@ -432,7 +435,7 @@ class Agent
         // ...then Mobile Detect's and jenssegers/agent's rules, as before.
         foreach (static::getRules() as $name => $regex) {
             if (self::key($name) === $wanted) {
-                return $this->match(implode('|', (array) $regex));
+                return $this->match(implode('|', (array) $regex), $userAgent);
             }
         }
 
@@ -440,8 +443,12 @@ class Agent
     }
 
     /** Test the User-Agent against a regular expression (without delimiters). */
-    public function match(string $regex, ?string $userAgent = null): bool
+    public function match(string|false|null $regex, ?string $userAgent = null): bool
     {
+        if (! is_string($regex)) {
+            return false;
+        }
+
         $matched = (bool) preg_match('#'.$regex.'#is', $userAgent ?? (string) $this->userAgent, $matches);
 
         if ($matched) {
@@ -584,9 +591,53 @@ class Agent
         return false;
     }
 
-    private function deviceFor(?string $userAgent): Device
+    /**
+     * @param  array<array-key, mixed>|null  $httpHeaders
+     */
+    private function deviceFor(?string $userAgent, ?array $httpHeaders = null): Device
     {
-        return $userAgent === null ? $this->toDevice() : $this->detect($userAgent);
+        return $this->subject($userAgent, $httpHeaders)[0];
+    }
+
+    /**
+     * The device to answer for and its User-Agent: this agent's, or the
+     * one given, read with the headers given (and then their User-Agent).
+     *
+     * @param  array<array-key, mixed>|null  $httpHeaders
+     * @return array{0: Device, 1: string}
+     */
+    private function subject(?string $userAgent, ?array $httpHeaders): array
+    {
+        if ($httpHeaders !== null && $httpHeaders !== []) {
+            // Given together, the headers (and their Client Hints) belong to that User-Agent.
+            $other = new static($userAgent === null ? $httpHeaders : ['HTTP_USER_AGENT' => $userAgent] + $httpHeaders);
+
+            return [$other->toDevice(), (string) $other->getUserAgent()];
+        }
+
+        return $userAgent === null
+            ? [$this->toDevice(), (string) $this->userAgent]
+            : [$this->detect($userAgent), $userAgent];
+    }
+
+    /** As in jenssegers/agent, an empty or unrecognised User-Agent counts as a desktop. */
+    private static function desktop(Device $device): bool
+    {
+        return $device->type === DeviceType::Desktop || $device->type === DeviceType::Unknown;
+    }
+
+    private static function browserName(Device $device): string|false
+    {
+        $name = $device->browser->name;
+
+        return $name === null ? false : (self::BROWSER_NAMES[$name] ?? $name);
+    }
+
+    private static function platformName(Device $device): string|false
+    {
+        $name = $device->os->name;
+
+        return $name === null ? false : (self::PLATFORM_NAMES[$name] ?? $name);
     }
 
     private function detect(string $userAgent): Device
