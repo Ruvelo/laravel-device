@@ -638,7 +638,7 @@ The package keeps its own rule tables, in [`src/Detection`](src/Detection), orde
 
 The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.03", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
 
-Each answer is kept in memory for the life of the process, up to 500 User-Agents, so long-running workers don't grow. Set `cache.store` to share answers between processes; entries are keyed by the rules' version and the bot list's version, so an update never serves stale answers.
+Each answer is kept in memory for the life of the process, up to 500 User-Agents, so long-running workers don't grow. Set `cache.store` to share answers between processes; entries are keyed by the rules' version, the bot list's version and Mobile Detect's, so an update never serves stale answers. (A test pins the rules' version to a hash of the detection code, so a change can't ship without it.)
 
 Found a User-Agent it gets wrong? [Open an issue](https://github.com/Ruvelo/laravel-device/issues) with the string (and the `Sec-CH-UA-*` headers, if any), or add it to [`tests/Fixtures/user-agents.php`](tests/Fixtures/user-agents.php) in a pull request.
 

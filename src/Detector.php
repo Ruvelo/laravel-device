@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device;
 
+use Composer\InstalledVersions;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Request;
 use Ruvelo\Device\Detection\BotList;
@@ -18,8 +19,12 @@ use Ruvelo\Device\Detection\Parser;
  */
 final class Detector
 {
-    /** Bump when the detection rules change, so cached answers are recomputed. */
-    public const RULES_VERSION = '1.0.0';
+    /**
+     * Part of every cache key, so answers cached by an older release are
+     * recomputed. RulesVersionTest pins it to a hash of src/Detection and
+     * Device.php and fails until it's bumped after any change there.
+     */
+    public const RULES_VERSION = '1.3.0';
 
     private const MEMORY_LIMIT = 500;
 
@@ -87,8 +92,9 @@ final class Detector
             }
         }
 
-        // The bot list's version too: `device:update` can change it between releases.
-        $key = 'device:'.self::RULES_VERSION.':'.BotList::active()->version.':'.hash('xxh128', serialize($relevant));
+        // The bot list's version too: `device:update` can change it between
+        // releases. And Mobile Detect's, which answers for the long tail.
+        $key = 'device:'.self::RULES_VERSION.':'.self::mobileDetectVersion().':'.BotList::active()->version.':'.hash('xxh128', serialize($relevant));
 
         $device = $this->memory[$key] ?? null;
 
@@ -107,6 +113,15 @@ final class Detector
         }
 
         return $device->withLanguages(Headers::languages($headers['accept-language'] ?? null));
+    }
+
+    private static function mobileDetectVersion(): string
+    {
+        static $version = null;
+
+        return $version ??= (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled('mobiledetect/mobiledetectlib')
+            ? (string) InstalledVersions::getVersion('mobiledetect/mobiledetectlib')
+            : 'md');
     }
 
     /**
