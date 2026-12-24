@@ -6,3 +6,8 @@ parameters:
     paths:
         - src
     treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # Used by apps' tests, not by the package itself.
+        -
+            identifier: trait.unused
+            path: src/Testing/InteractsWithDevice.php
