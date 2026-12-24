@@ -29,6 +29,15 @@ use Illuminate\Support\Facades\Facade;
  * @method static array<string, string> getHttpHeaders()
  * @method static string|null getHttpHeader(string $header)
  * @method static \Ruvelo\Device\Device toDevice()
+ * @method static \Ruvelo\Device\CrawlerDetect getCrawlerDetect()
+ * @method static string getScriptVersion()
+ * @method static list<string> getUaHttpHeaders()
+ * @method static array<string, mixed> getMobileHeaders()
+ * @method static bool checkHttpHeadersForMobile()
+ * @method static array<string, string> getCfHeaders()
+ * @method static float prepareVersionNo(string $version)
+ * @method static string|null getMatchingRegex()
+ * @method static array<int|string, string>|null getMatchesArray()
  *
  * @see \Ruvelo\Device\Agent
  */

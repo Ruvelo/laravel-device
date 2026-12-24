@@ -507,6 +507,76 @@ class Agent
         return $this->is(substr($name, 2));
     }
 
+    /**
+     * A stand-in for the Jaybizzle\CrawlerDetect instance jenssegers/agent
+     * returned: isCrawler() and getMatches(), over this package's bot list.
+     */
+    public function getCrawlerDetect(): CrawlerDetect
+    {
+        return new CrawlerDetect((string) $this->userAgent);
+    }
+
+    /** The version of Mobile Detect underneath ("4.11.0"), as Mobile Detect's getScriptVersion() gave its own. */
+    public function getScriptVersion(): string
+    {
+        return (new MobileDetect(null, ['autoInitOfHttpHeaders' => false]))->getVersion();
+    }
+
+    /**
+     * The $_SERVER names the User-Agent is read from, in order.
+     *
+     * @return list<string>
+     */
+    public function getUaHttpHeaders(): array
+    {
+        return self::USER_AGENT_HEADERS;
+    }
+
+    /**
+     * The headers that alone mark a request as mobile, by Mobile Detect's list.
+     *
+     * @return array<string, mixed>
+     */
+    public function getMobileHeaders(): array
+    {
+        return (new MobileDetect(null, ['autoInitOfHttpHeaders' => false]))->getMobileHeaders();
+    }
+
+    /** Whether the headers alone (X-Wap-Profile, an operator's header...) say mobile, as in Mobile Detect. */
+    public function checkHttpHeadersForMobile(): bool
+    {
+        $detect = new MobileDetect(null, ['autoInitOfHttpHeaders' => false]);
+        $detect->setHttpHeaders($this->httpHeaders);
+
+        return $detect->checkHttpHeadersForMobile();
+    }
+
+    /**
+     * Amazon CloudFront's CloudFront-Is-*-Viewer headers, if any.
+     *
+     * @return array<string, string>
+     */
+    public function getCfHeaders(): array
+    {
+        return array_filter($this->httpHeaders, fn (string $name): bool => str_starts_with($name, 'HTTP_CLOUDFRONT_IS_'), ARRAY_FILTER_USE_KEY);
+    }
+
+    /** "10_15_7" → 10.157, as version(..., VERSION_TYPE_FLOAT) gives. */
+    public function prepareVersionNo(string $version): float
+    {
+        return (float) $this->formatVersion($version, self::VERSION_TYPE_FLOAT);
+    }
+
+    /**
+     * jenssegers/agent's name for getRules().
+     *
+     * @return array<string, string|list<string>>
+     */
+    public static function getDetectionRulesExtended(): array
+    {
+        return static::getRules();
+    }
+
     /** @return array<string, string|list<string>> */
     public static function getBrowsers(): array
     {

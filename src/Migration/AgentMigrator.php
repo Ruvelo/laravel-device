@@ -51,6 +51,18 @@ final class AgentMigrator
         'deviceType' => 'deviceType() answers "other" for TVs, consoles and watches, which used to be "desktop".',
         'browser' => 'browser() names Samsung Internet, Brave, Yandex Browser, DuckDuckGo, Tizen Browser (Samsung TVs) and in-app browsers (Instagram, Facebook, Threads, TikTok, X as "Twitter", Pinterest, the Google app...), which used to be "Chrome" or "Safari".',
         'robot' => 'robot() names come from this package\'s bot list, not crawler-detect\'s: check the names you compare it to.',
+        'getCrawlerDetect' => 'getCrawlerDetect() returns a stand-in with only isCrawler() and getMatches(), over this package\'s bot list, not Jaybizzle\\CrawlerDetect. For its other methods, require jaybizzle/crawler-detect yourself.',
+    ];
+
+    /** @var array<string, string> Mobile Detect 2 methods the Agent doesn't have => what to use. */
+    private const MISSING_METHODS = [
+        'mobileGrade' => 'mobileGrade() doesn\'t exist any more: its A/B/C grades describe 2012 browsers. Use $device->browser->atLeast() for what you need.',
+        'setDetectionType' => 'setDetectionType() doesn\'t exist any more: isMobile() always means phones and tablets. Use is(\'tv\'), is(\'console\') or $device->type for the rest.',
+        'getUserAgents' => 'getUserAgents() doesn\'t exist any more: use Agent::getBrowsers().',
+        'getUtilities' => 'getUtilities() doesn\'t exist any more: use $device->isBot, isTv() or isConsole().',
+        'getMobileDetectionRules' => 'getMobileDetectionRules() doesn\'t exist any more: use Agent::getRules().',
+        'getMobileDetectionRulesExtended' => 'getMobileDetectionRulesExtended() doesn\'t exist any more: use Agent::getRules().',
+        'setCfHeaders' => 'setCfHeaders() doesn\'t exist any more: pass the CloudFront-Is-*-Viewer headers to setHttpHeaders().',
     ];
 
     private const NO_RULE = '%s answers for the device type now; jenssegers/agent had no rule by that name, so it always said false.';
@@ -215,6 +227,12 @@ final class AgentMigrator
             foreach (self::CHANGED_ANSWERS as $method => $message) {
                 if (preg_match('#(?:->|::)\s*'.$method.'\s*\(#', $line)) {
                     $findings[] = new Finding($path, $index + 1, $message, Finding::BEHAVIOUR);
+                }
+            }
+
+            foreach (self::MISSING_METHODS as $method => $message) {
+                if (preg_match('#(?:->|::)\s*'.$method.'\s*\(#', $line)) {
+                    $findings[] = new Finding($path, $index + 1, $message, Finding::MANUAL);
                 }
             }
 

@@ -170,22 +170,38 @@ By hand, it's this:
 
 The package registers the `Agent` alias too, so `Agent::isMobile()` in Blade keeps working without changes. `app('agent')`, `new Agent()` and `new Agent($headers, $userAgent)` behave as before. jenssegers/agent's own test suite runs, unchanged, in [`tests/Unit/JenssegersCompatibilityTest.php`](tests/Unit/JenssegersCompatibilityTest.php).
 
+Every public method of jenssegers/agent and of the Mobile Detect 2 class it extended, and what it does here. "Same" means the same answers for the same input; the exceptions are spelt out.
+
 | jenssegers/agent | Here | Typed API |
 |---|---|---|
-| `isMobile()` | Same (phones and tablets) | `$device->isMobile()` |
-| `isTablet()`, `isPhone()` | Same | `$device->isTablet()`, `isPhone()` |
-| `isDesktop()` | Same; false for TVs, consoles and watches | `$device->isDesktop()` |
-| `isRobot()`, `robot()` | Same, with AI crawlers | `$device->isBot`, `botName`, `botCategory` |
-| `browser()` | Same names ("Chrome", "IE", "Edge"...) plus new ones ("Samsung Internet", "Brave") | `$device->browser->name` |
+| `isMobile($ua, $headers)` | Same: phones and tablets, from the User-Agent, bots included (Googlebot Smartphone is mobile). Mobile Detect 2 also said mobile for WAP-era headers such as `X-Wap-Profile`; that check is `checkHttpHeadersForMobile()` now | `$device->isMobile()`; `formFactor()->isMobile()` for bots too |
+| `isTablet()`, `isPhone()` | Same, bots included | `$device->isTablet()`, `isPhone()` |
+| `isDesktop()` | Changed: false for TVs, consoles and watches | `$device->isDesktop()` |
+| `isRobot()` | Same, from this package's bot list instead of crawler-detect's: more AI crawlers, fewer obscure ones | `$device->isBot` |
+| `robot()` | Same form ("Googlebot", "Curl", "Facebookexternalhit"), from this package's list, so some names differ | `$device->botName`, `botCategory` |
+| `browser()` | Same names ("Chrome", "IE", "Edge"...), plus browsers it called Chrome or Safari: Samsung Internet, Brave, Yandex, DuckDuckGo, in-app browsers, Tizen Browser | `$device->browser->name` |
 | `platform()` | Same names ("Windows", "OS X", "AndroidOS", "iOS") | `$device->os->name` ("macOS", "Android", "iPadOS") |
-| `version($name)` | Same; full browser version from Client Hints | `$device->browser->version`, `$device->os->version` |
+| `version($name, $type)` | Same, from the same patterns; `false` and `null` give `false`. With Client Hints, the browser's real full version ("141.0.7390.66") instead of the frozen "141.0.0.0" | `$device->browser->version`, `$device->os->version` |
 | `device()` | Same (Mobile Detect's names: "iPhone", "Nexus", "Macintosh") | `$device->brand`, `$device->model` |
-| `deviceType()` | Same ("desktop", "phone", "tablet", "robot", "other") | `$device->type` |
+| `deviceType()` | Changed: "other" for TVs, consoles and watches; otherwise the same ("desktop", "phone", "tablet", "robot") | `$device->type` |
 | `languages()` | Same | `$device->languages` |
-| `is('Windows')`, `isIphone()` | Same | `$device->os->is('Windows')` |
-| `match($regex)` | Same | |
-| `setUserAgent()`, `setHttpHeaders()`, `getUserAgent()` | Same | `Device::fromUserAgent($ua, $headers)` |
+| `is($key, $ua, $headers)`, `isIphone()` and other magic methods | Same for systems and devices. Changed: browser names are exact, and device types have keys (see below) | `$device->os->is('Windows')` |
+| `match($regex, $ua)`, `getMatchingRegex()`, `getMatchesArray()` | Same | |
+| `getCrawlerDetect()` | A stand-in with `isCrawler($ua)` and `getMatches()` over this package's bot list, not `Jaybizzle\CrawlerDetect` | `$device->isBot` |
+| `getRules()`, `getDetectionRulesExtended()`, `getBrowsers()`, `getOperatingSystems()`, `getPlatforms()`, `getDesktopDevices()`, `getPhoneDevices()`, `getTabletDevices()`, `getProperties()` | The same shape, with Mobile Detect 4's rules instead of 2's | |
+| `new Agent($headers, $ua)`, `setUserAgent()`, `getUserAgent()` | Same. `setUserAgent(null)` reads the headers again | `Device::fromUserAgent($ua, $headers)` |
+| `setHttpHeaders()`, `getHttpHeaders()`, `getHttpHeader()` | Same; new headers reset the User-Agent. Null reads the current request (Mobile Detect 2 read `$_SERVER`) | |
+| `getUaHttpHeaders()`, `getMobileHeaders()`, `checkHttpHeadersForMobile()`, `getCfHeaders()`, `prepareVersionNo()` | Same | |
+| `getScriptVersion()` | Mobile Detect 4's version, not 2's | |
+| `setCfHeaders()` | Gone: CloudFront's headers are read from `setHttpHeaders()` | |
+| `setDetectionType()` | Gone: `isMobile()` always means phones and tablets | `is('tv')`, `is('console')`, `$device->type` |
+| `mobileGrade()` | Gone: its A/B/C grades describe 2012 browsers | `$device->browser->atLeast()` |
+| `getUserAgents()`, `getUtilities()`, `getMobileDetectionRules()`, `getMobileDetectionRulesExtended()` | Gone: Mobile Detect 4 dropped them | `getBrowsers()`, `getRules()` |
+| `VERSION_TYPE_STRING`, `VERSION_TYPE_FLOAT` | Same | |
+| `MOBILE_GRADE_*`, `DETECTION_TYPE_*`, `VERSION`, `VER` | Gone, with the methods above | |
 | | `toDevice()` | the typed object for this agent |
+
+`device-migrate` points out calls to the methods that are gone and to `getCrawlerDetect()`.
 
 #### What changed, on purpose
 

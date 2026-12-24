@@ -140,6 +140,37 @@ final class AgentTest extends TestCase
         $this->assertSame('318.0.639535045', $google->version('Google App'));
     }
 
+    public function test_get_crawler_detect_answers_like_crawler_detect(): void
+    {
+        $agent = $this->agent(UserAgents::GOOGLEBOT);
+        $crawlerDetect = $agent->getCrawlerDetect();
+
+        $this->assertTrue($crawlerDetect->isCrawler());
+        $this->assertSame('Googlebot', $crawlerDetect->getMatches());
+        $this->assertTrue($crawlerDetect->isCrawler('curl/8.5.0'));
+        $this->assertSame('curl', $crawlerDetect->getMatches());
+        $this->assertFalse($crawlerDetect->isCrawler(UserAgents::IPHONE));
+        $this->assertNull($crawlerDetect->getMatches());
+    }
+
+    public function test_mobile_detect_helpers_that_were_one_liners(): void
+    {
+        $agent = new Agent([
+            'HTTP_USER_AGENT' => UserAgents::CHROME_WINDOWS,
+            'HTTP_X_WAP_PROFILE' => 'http://wap.example.com/profile.xml',
+            'HTTP_CLOUDFRONT_IS_MOBILE_VIEWER' => 'true',
+        ]);
+
+        $this->assertTrue($agent->checkHttpHeadersForMobile());
+        $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->checkHttpHeadersForMobile());
+        $this->assertSame(['HTTP_CLOUDFRONT_IS_MOBILE_VIEWER' => 'true'], $agent->getCfHeaders());
+        $this->assertSame('HTTP_USER_AGENT', $agent->getUaHttpHeaders()[0]);
+        $this->assertArrayHasKey('HTTP_X_WAP_PROFILE', $agent->getMobileHeaders());
+        $this->assertMatchesRegularExpression('/^\d+\.\d+/', $agent->getScriptVersion());
+        $this->assertSame(10.157, $agent->prepareVersionNo('10_15_7'));
+        $this->assertSame(Agent::getRules(), Agent::getDetectionRulesExtended());
+    }
+
     public function test_modern_platforms_and_browsers(): void
     {
         $this->assertSame('OS X', $this->agent(UserAgents::SAFARI_MAC)->platform());

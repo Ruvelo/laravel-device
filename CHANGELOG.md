@@ -12,6 +12,9 @@ All notable changes to this project are documented here. The format follows
 
 - In-app browsers: the Google app on iOS (`Google App`), X (`Twitter`, as its app still calls itself), Threads, Pinterest, NAVER, KakaoTalk and the Daum app. They were `Safari`, `iOS WebView`, `Android WebView` or, for Pinterest and Daum, bots.
 
+- `Agent::getCrawlerDetect()`, which jenssegers/agent had: a small stand-in for `Jaybizzle\CrawlerDetect` with `isCrawler($userAgent)` and `getMatches()`, over this package's bot list. It threw `UnknownMethod`.
+- Mobile Detect 2 methods jenssegers/agent inherited, where they're one line: `getScriptVersion()` (Mobile Detect 4's version), `getUaHttpHeaders()`, `getMobileHeaders()`, `checkHttpHeadersForMobile()`, `getCfHeaders()`, `prepareVersionNo()`, and jenssegers/agent's `getDetectionRulesExtended()`. The README lists every method of both, with what to use for the few that are gone (`mobileGrade()`, `setDetectionType()`, `setCfHeaders()`, `getUserAgents()`, `getUtilities()`, `getMobileDetectionRules()`).
+- `device-migrate` points out calls to `getCrawlerDetect()` and to those missing methods.
 - `php bin/benchmark` times detection on the test User-Agents (not run in CI, and not shipped in the Composer package).
 
 ### Changed
