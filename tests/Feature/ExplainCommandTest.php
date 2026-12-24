@@ -30,7 +30,7 @@ final class ExplainCommandTest extends TestCase
         $output = Artisan::output();
 
         $this->assertStringContainsString('Googlebot (search), rule `Googlebot', $output);
-        $this->assertStringContainsString('Google, checked against its published IP ranges', $output);
+        $this->assertStringContainsString('Google, checked by its published IP ranges or reverse DNS', $output);
         $this->assertStringContainsString('Form factor', $output);
         $this->assertStringContainsString('phone, from Android with "Mobile"', $output);
     }

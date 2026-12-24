@@ -275,7 +275,10 @@ final class Parser
             $operator = Operators::forBot($bot['name']);
             $this->trace[] = ['Operator', $operator === null
                 ? 'publishes no way to check it: Device::bot()->isVerified() gives null'
-                : "{$operator['operator']}, checked against its published IP ranges ({$operator['docs']})"];
+                : $operator['operator'].', checked by '.implode(' or ', array_filter([
+                    $operator['sources'] !== [] ? 'its published IP ranges' : null,
+                    $operator['dns'] !== [] ? 'reverse DNS ('.implode(', ', $operator['dns']).')' : null,
+                ])).' ('.$operator['docs'].')'];
         }
 
         foreach (['Browser' => [$browser, Browsers::rules()], 'System' => [$os, OperatingSystems::rules()]] as $step => [$found, $rules]) {
