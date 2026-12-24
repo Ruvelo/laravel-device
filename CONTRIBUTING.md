@@ -34,7 +34,7 @@ composer check
 1. Add the User-Agent to `tests/Fixtures/user-agents.php` with what it should give, and watch the test fail. Use real strings, not made-up ones, and say where they came from in the pull request.
 2. Change the table in `src/Detection/`. Rules are tried in order, most specific first: a browser built on Chromium goes above Chrome, a bot that mentions another bot goes above it.
 3. Keep patterns cheap: no nested quantifiers, nothing that backtracks over the whole string.
-4. Bump `Detector::RULES_VERSION` so cached answers are recomputed. For bot rules (`src/Detection/Bots.php`), bump `BotList::BUILT_IN_VERSION` to the day's date instead and run `composer bots`: it exports the list to `resources/bots.json` and its `.sha256`, which apps download with `php artisan device:update` once merged to `main`. `BotListTest` fails while they're out of step.
+4. Bump `Detector::RULES_VERSION` so cached answers are recomputed: `RulesVersionTest` fails after any change to `src/Detection` or `src/Device.php` until you do, and prints the hash to pin with the new version. For bot rules (`src/Detection/Bots.php`), bump `BotList::BUILT_IN_VERSION` to the day's date instead and run `composer bots`: it exports the list to `resources/bots.json` and its `.sha256`, which apps download with `php artisan device:update` once merged to `main`. `BotListTest` fails while they're out of step.
 5. Keep `tests/Unit/JenssegersCompatibilityTest.php` green: it's jenssegers/agent's own suite, and it must never be edited to pass.
 
 ## Making a change

@@ -18,8 +18,11 @@ use JsonSerializable;
  */
 final readonly class Device implements Arrayable, JsonSerializable
 {
+    private DeviceType $formFactor;
+
     /**
      * @param  list<string>  $languages  From Accept-Language, most preferred first, lowercased
+     * @param  DeviceType|null  $botFormFactor  For a bot, the device its User-Agent describes (see formFactor())
      */
     public function __construct(
         public DeviceType $type,
@@ -38,7 +41,12 @@ final readonly class Device implements Arrayable, JsonSerializable
         // Client Hints only (Sec-CH-UA-Arch, Sec-CH-UA-Bitness): "x86"/"arm", "64"/"32".
         public ?string $architecture = null,
         public ?string $bitness = null,
-    ) {}
+        ?DeviceType $botFormFactor = null,
+    ) {
+        $this->formFactor = $type === DeviceType::Bot
+            ? ($botFormFactor === DeviceType::Bot || $botFormFactor === null ? DeviceType::Unknown : $botFormFactor)
+            : $type;
+    }
 
     /** The device behind a request: the current one when none is given. */
     public static function fromRequest(?Request $request = null): self
@@ -105,6 +113,18 @@ final readonly class Device implements Arrayable, JsonSerializable
         return $this->type === DeviceType::Wearable;
     }
 
+    /**
+     * The kind of hardware the User-Agent describes. For people it's the
+     * type; for a bot it's the device the bot says it is: Phone for
+     * Googlebot Smartphone, Desktop for Lighthouse's desktop run, Unknown
+     * for a bot that doesn't say. It's what jenssegers/agent's isMobile()
+     * answered for bots, which `type` (always Bot) doesn't tell.
+     */
+    public function formFactor(): DeviceType
+    {
+        return $this->formFactor;
+    }
+
     /** True for bots in any of the three AI categories. */
     public function isAiBot(): bool
     {
@@ -140,12 +160,12 @@ final readonly class Device implements Arrayable, JsonSerializable
         return new self(
             $this->type, $this->browser, $this->os, $this->engine, $this->brand, $this->model,
             $this->isBot, $this->botName, $this->botCategory, $languages, $this->userAgent,
-            $this->usedClientHints, $this->mightBeIpad, $this->architecture, $this->bitness,
+            $this->usedClientHints, $this->mightBeIpad, $this->architecture, $this->bitness, $this->formFactor,
         );
     }
 
     /**
-     * @return array{type: string, browser: array{name: string|null, version: string|null}, os: array{name: string|null, version: string|null}, engine: array{name: string|null, version: string|null}, brand: string|null, model: string|null, is_bot: bool, bot: array{name: string|null, category: string|null}|null, languages: list<string>, used_client_hints: bool, might_be_ipad: bool, user_agent: string, architecture?: string, bitness?: string}
+     * @return array{type: string, browser: array{name: string|null, version: string|null}, os: array{name: string|null, version: string|null}, engine: array{name: string|null, version: string|null}, brand: string|null, model: string|null, is_bot: bool, bot: array{name: string|null, category: string|null, form_factor?: string}|null, languages: list<string>, used_client_hints: bool, might_be_ipad: bool, user_agent: string, architecture?: string, bitness?: string}
      */
     public function toArray(): array
     {
@@ -157,7 +177,12 @@ final readonly class Device implements Arrayable, JsonSerializable
             'brand' => $this->brand,
             'model' => $this->model,
             'is_bot' => $this->isBot,
-            'bot' => $this->isBot ? ['name' => $this->botName, 'category' => $this->botCategory?->value] : null,
+            'bot' => $this->isBot ? [
+                'name' => $this->botName,
+                'category' => $this->botCategory?->value,
+                // Only when the bot says what device it is, so other bots keep the 1.0 shape.
+                ...($this->formFactor !== DeviceType::Unknown ? ['form_factor' => $this->formFactor->value] : []),
+            ] : null,
             'languages' => $this->languages,
             'used_client_hints' => $this->usedClientHints,
             'might_be_ipad' => $this->mightBeIpad,
@@ -205,6 +230,7 @@ final readonly class Device implements Arrayable, JsonSerializable
             mightBeIpad: ($data['might_be_ipad'] ?? false) === true,
             architecture: $string($data['architecture'] ?? null),
             bitness: $string($data['bitness'] ?? null),
+            botFormFactor: DeviceType::tryFrom($string($bot['form_factor'] ?? null) ?? ''),
         );
     }
 

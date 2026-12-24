@@ -13,6 +13,8 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pulse\Livewire\Card;
 use Ruvelo\Device\Bots\BotVerifier;
+use Ruvelo\Device\Console\AnalyzeCommand;
+use Ruvelo\Device\Console\ExplainCommand;
 use Ruvelo\Device\Console\MigrateCommand;
 use Ruvelo\Device\Console\ReportCommand;
 use Ruvelo\Device\Console\UpdateBotListCommand;
@@ -94,7 +96,7 @@ final class ExtrasServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'device');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ReportCommand::class, UpdateBotListCommand::class, MigrateCommand::class]);
+            $this->commands([ReportCommand::class, UpdateBotListCommand::class, MigrateCommand::class, ExplainCommand::class, AnalyzeCommand::class]);
 
             $this->publishes([
                 __DIR__.'/../database/migrations/create_device_insights_table.php.stub' => $this->app->databasePath('migrations/'.date('Y_m_d_His').'_create_device_insights_table.php'),

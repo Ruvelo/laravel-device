@@ -6,6 +6,53 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+### Added
+
+- `Device::formFactor()`: the kind of hardware the User-Agent describes. For people it's the `type`; for bots it's the device the bot says it is (`Phone` for Googlebot Smartphone, AdsBot-Google-Mobile, Applebot's iPhone crawler and Lighthouse's mobile run; `Unknown` for bots that don't say). In JSON it's `bot.form_factor`, only for bots that say.
+
+- In-app browsers: the Google app on iOS (`Google App`), X (`Twitter`, as its app still calls itself), Threads, Pinterest, NAVER, KakaoTalk and the Daum app. They were `Safari`, `iOS WebView`, `Android WebView` or, for Pinterest and Daum, bots.
+
+- `Agent::getCrawlerDetect()`, which jenssegers/agent had: a small stand-in for `Jaybizzle\CrawlerDetect` with `isCrawler($userAgent)` and `getMatches()`, over this package's bot list. It threw `UnknownMethod`.
+- Mobile Detect 2 methods jenssegers/agent inherited, where they're one line: `getScriptVersion()` (Mobile Detect 4's version), `getUaHttpHeaders()`, `getMobileHeaders()`, `checkHttpHeadersForMobile()`, `getCfHeaders()`, `prepareVersionNo()`, and jenssegers/agent's `getDetectionRulesExtended()`. The README lists every method of both, with what to use for the few that are gone (`mobileGrade()`, `setDetectionType()`, `setCfHeaders()`, `getUserAgents()`, `getUtilities()`, `getMobileDetectionRules()`).
+- `device-migrate` points out calls to `getCrawlerDetect()` and to those missing methods.
+- Testing helpers: the `Testing\InteractsWithDevice` trait, with `asDevice($userAgent, $hints)` and `asBot('GPTBot')` for feature tests, and more real User-Agents in `Testing\UserAgents` (`GOOGLEBOT_SMARTPHONE`, `CHROME_IPHONE`, `INSTAGRAM_IPHONE`, `FIREFOX_ANDROID`, `APPLEBOT`, `OAI_SEARCHBOT`, `CLAUDE_USER`, `PERPLEXITYBOT`, `FACEBOOK_PREVIEW`, `HEADLESS_CHROME`) with `UserAgents::bot($name)`.
+- `php artisan device:explain "<user-agent>"` shows what a User-Agent is detected as and which rule decided each part: the bot rule, category and operator, the browser and system rules, the Client Hints used or ignored and why, and the reason for the device type. `--hint=Name=value` adds request headers, `--json` prints JSON. `Detector::explain()` returns the same.
+- `php artisan device:analyze access.log` reads an nginx or Apache access log (combined format, `.gz` too) and shows the share of people, search engines, AI crawlers and other bots, with the top AI crawlers, bots, browsers and systems; `--json` for JSON, `--top=` for longer lists. It streams the log (about 4 MB of memory for any size) and makes no network calls: claimed bots are checked only against IP ranges already synced, and reported as verified or not.
+- `ai.robots.content_signal` adds a [Content Signals](https://contentsignals.org) line to the generated robots.txt (`Content-Signal: search=yes, ai-input=yes, ai-train=no`). Off by default.
+- `php bin/benchmark` times detection on the test User-Agents (not run in CI, and not shipped in the Composer package).
+
+### Changed
+
+- Bot list 2026.12.24: 37 bots their operators have published since 1.2.0, cross-checked against the ai.robots.txt list.
+  - AI crawlers: DeepSeekBot, QwenBot, ERNIEBot, KimiBot, MoonshotBot, GrokBot, xAI-Grok, LAIONDownloader, Brightbot, bedrockbot, FirecrawlAgent, ICC-Crawler, Cotoyogi, SBIntuitionsBot, Factset_spyderbot.
+  - AI search: Kimi-SearchBot, ExaSearchBot, amazon-kendra, Cloudflare-AutoRAG, atlassian-bot.
+  - AI assistants and agents: Kimi-User, TongyiBot, YiyanBot, DoubaoBot, GoogleAgent-URLContext, GoogleAgent-Mariner, Manus-User, kagi-fetcher, AmazonBuyForMe, NovaAct, KlaviyoAIBot, ElevenlabsBot.
+  - Search: Bravebot. HTTP clients: Cloudflare Browser Rendering, Lightpanda.
+
+  Most were already recognised as bots, as `Other`; they now have their own name and category, so `device.ai` policies and `device:robots` apply to them. Apps on 1.1.0 or later get the list without upgrading through `php artisan device:update`.
+
+- A bot list is checked against about 30 more real visitors (browsers, in-app browsers, apps, TVs, consoles) that it must not take for bots, when `device:update` downloads it and again when a stored list newer than the built-in one is loaded (once per file content where there's a cache: the check takes about half a millisecond). A stored list that fails, because the file changed or was damaged since, is not used: detection keeps the built-in list, a warning is logged (once a day where there's a cache), and `device:update --status` says why.
+
+- Faster bot matching: the bot list is matched as a few combined regular expressions instead of one `preg_match()` per rule, with exactly the same answers (a test compares the two). On a Raspberry Pi 5 a visitor who isn't a bot went from about 60 µs to 16 µs in `Bots::match()`, and parsing a new User-Agent from about 110 µs to 70 µs.
+- `Agent::device()` remembers its answer per User-Agent, like the rest of the detection; asking again went from about 260 µs to 3 µs.
+
+### Fixed
+
+- The Pinterest app (`[Pinterest/iOS]`, `[Pinterest/Android]`) and the Daum app (`DaumApps/`) were bots (Pinterestbot and Daum's crawler). The bot patterns now need the crawlers' version: `Pinterestbot/1.0`, `Pinterest/0.2`, `Daum/4.1`, `Daumoa/4.0`. Bot list version 2026.12.24.
+- Client Hints renamed in-app browsers: Instagram, Facebook, TikTok and the others on Android became `Android WebView`, the brand their web view sends. When an in-app browser is recognised, the User-Agent's name is kept now, and an `Android WebView` brand counts as generic, like `Chromium`. Electron apps (Slack, VS Code), which send only `Chromium`, stay `Chrome` as their User-Agent says.
+- A phone whose model name contains "bot", like `ROBOT-X1`, was an unlisted bot. The catch-all for things calling themselves a bot, crawler or spider now skips the Android model, as it already skipped CUBOT.
+- Android User-Agents with no browser in them, such as Dalvik's (`Dalvik/2.1.0 (Linux; U; Android 13; SM-A536B ...)`, sent by apps), were tablets, because Android browsers drop "Mobile" on tablets and apps don't say it at all. Mobile Detect's lists of models decide now, as they did in jenssegers/agent: mostly phones.
+- With `cache.store` set, answers cached by 1.0 were still served after upgrading to 1.1 and 1.2, whose rules changed: `Detector::RULES_VERSION` had stayed at 1.0.0. It's 1.3.0 now, a test pins it to a hash of the detection code so it can't be forgotten again, and cache keys also include Mobile Detect's version, which answers for the long tail.
+- Bots with a phone's User-Agent are mobile again in the `Agent`, as in jenssegers/agent: for Googlebot Smartphone `isMobile()` and `isPhone()` are true and `deviceType()` is "phone". They were false and "robot". `isRobot()` and `robot()` are unchanged, `isDesktop()` stays false for every bot, and the typed `Device` keeps `type` = `Bot` (use `formFactor()`).
+
+- `Agent::version()`, `is()` and `match()` take `false` and `null` again, as jenssegers/agent did, and answer `false`. Under `declare(strict_types=1)`, `$agent->version($agent->browser())` threw a `TypeError` when there was no browser.
+- `Agent::is($key, $userAgent, $httpHeaders)` uses the User-Agent and headers it's given, as Mobile Detect does; it ignored them. `isMobile()`, `isTablet()`, `isPhone()` and `isDesktop()` now read the `$httpHeaders` they're given too (their Client Hints included). Unlike Mobile Detect, the agent itself isn't changed: the arguments count for that answer only.
+- `Agent::setUserAgent(null)` reads the User-Agent from the headers again, as documented; it kept the last one set. `setHttpHeaders()` resets the User-Agent from the new headers, as Mobile Detect does, so headers without one no longer leave the previous User-Agent behind.
+- `Agent::robot()` returned names with a trailing slash for bots matched with their version separator: `Curl/`, `WhatsApp/`, `Okhttp/`. It now returns `Curl`, `WhatsApp`, `Okhttp`, as crawler-detect's match did for jenssegers/agent.
+- Client Hints were dropped when a proxy added a second User-Agent header (`X-Original-User-Agent`, `X-Device-User-Agent`...): the `Agent` joins them, as Mobile Detect does, and then took the joined string for some other browser's.
+
 ## [1.2.2] - 2026-12-16
 
 ### Fixed
@@ -77,7 +124,8 @@ First release.
 - `InvalidDeviceType` and `UnknownMethod` exceptions, both implementing `DeviceException`.
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 
-[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/Ruvelo/laravel-device/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-device/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-device/compare/v1.1.0...v1.2.0

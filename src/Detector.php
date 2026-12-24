@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device;
 
+use Composer\InstalledVersions;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Request;
 use Ruvelo\Device\Detection\BotList;
@@ -13,13 +14,19 @@ use Ruvelo\Device\Detection\Parser;
 
 /**
  * Detects devices, remembering each answer so a User-Agent is only parsed
- * once: in memory for the life of the process (bounded, so long-running
- * workers don't grow), and optionally in a Laravel cache store across requests.
+ * once: in memory for as long as the detector lives (a request under
+ * PHP-FPM, the worker under Octane or a queue worker; bounded, so
+ * long-running workers don't grow), and optionally in a Laravel cache store
+ * across requests.
  */
 final class Detector
 {
-    /** Bump when the detection rules change, so cached answers are recomputed. */
-    public const RULES_VERSION = '1.0.0';
+    /**
+     * Part of every cache key, so answers cached by an older release are
+     * recomputed. RulesVersionTest pins it to a hash of src/Detection and
+     * Device.php and fails until it's bumped after any change there.
+     */
+    public const RULES_VERSION = '1.3.0';
 
     private const MEMORY_LIMIT = 500;
 
@@ -67,6 +74,29 @@ final class Detector
         return $this->detect($headers['user-agent'] ?? '', $headers, false);
     }
 
+    /**
+     * Detect without the cache, and say what was decided at each step and
+     * why. What device:explain prints.
+     *
+     * @param  array<array-key, mixed>  $headers  Any shape: see Headers::normalize()
+     * @return array{device: Device, steps: list<array{0: string, 1: string}>}
+     */
+    public function explain(string $userAgent, array $headers = []): array
+    {
+        $headers = Headers::normalize($headers);
+        $explained = $this->parser->explain(
+            mb_substr(trim($userAgent), 0, $this->maxLength),
+            $this->useClientHints ? ClientHints::fromHeaders($headers) : null,
+            $headers,
+        );
+
+        if (! $this->useClientHints && array_intersect_key($headers, array_flip(ClientHints::HEADERS)) !== []) {
+            $explained['steps'][] = ['Client Hints', 'ignored: device.client_hints.read is off'];
+        }
+
+        return $explained;
+    }
+
     /** Forget every answer held in memory. */
     public function flush(): void
     {
@@ -87,8 +117,9 @@ final class Detector
             }
         }
 
-        // The bot list's version too: `device:update` can change it between releases.
-        $key = 'device:'.self::RULES_VERSION.':'.BotList::active()->version.':'.hash('xxh128', serialize($relevant));
+        // The bot list's version too: `device:update` can change it between
+        // releases. And Mobile Detect's, which answers for the long tail.
+        $key = 'device:'.self::RULES_VERSION.':'.self::mobileDetectVersion().':'.BotList::active()->version.':'.hash('xxh128', serialize($relevant));
 
         $device = $this->memory[$key] ?? null;
 
@@ -107,6 +138,15 @@ final class Detector
         }
 
         return $device->withLanguages(Headers::languages($headers['accept-language'] ?? null));
+    }
+
+    private static function mobileDetectVersion(): string
+    {
+        static $version = null;
+
+        return $version ??= (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled('mobiledetect/mobiledetectlib')
+            ? (string) InstalledVersions::getVersion('mobiledetect/mobiledetectlib')
+            : 'md');
     }
 
     /**

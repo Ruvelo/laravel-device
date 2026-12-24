@@ -51,7 +51,7 @@ Coming from jenssegers/agent? Change the import from `Jenssegers\Agent` to `Ruve
 - Bots, sorted by what they're for: search engines, AI crawlers, link previews, SEO tools and more.
 - Blade directives: `@mobile`, `@phone`, `@tablet`, `@desktop`, `@bot`.
 - A drop-in `Agent` class with the same methods and answers as jenssegers/agent.
-- Fast (about 50 µs per new User-Agent) and small (one dependency).
+- Fast (about 70 µs to parse a new User-Agent on a Raspberry Pi 5) and small (one dependency).
 
 Try it on 34 real visitors in the [live demo](https://ruvelo.github.io/laravel-device/).
 
@@ -123,7 +123,7 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 ## Full feature list
 
 - **Device types**: desktop, phone, tablet, TV, games console, wearable, bot or unknown, as a `DeviceType` enum. TVs and consoles are no longer "desktops".
-- **Browsers**: Chrome, Edge, Firefox, Safari, Opera, Samsung Internet, Brave, Vivaldi, Yandex, DuckDuckGo, UC, Silk, Huawei, MIUI, Tizen Browser (Samsung TVs) and others, plus in-app browsers (Instagram, Facebook, TikTok, WeChat) and Android web views. Edge and the other Chromium browsers are never mistaken for Chrome.
+- **Browsers**: Chrome, Edge, Firefox, Safari, Opera, Samsung Internet, Brave, Vivaldi, Yandex, DuckDuckGo, UC, Silk, Huawei, MIUI, Tizen Browser (Samsung TVs) and others, plus in-app browsers (Instagram, Facebook, Threads, TikTok, Snapchat, X, Pinterest, LinkedIn, WeChat, LINE, KakaoTalk, NAVER, Daum, the Google app) and Android web views. Edge and the other Chromium browsers are never mistaken for Chrome.
 - **Operating systems**: Windows (10 vs 11 with Client Hints), macOS, iOS, iPadOS, Android, Fire OS, HarmonyOS, Chrome OS, Linux distributions, KaiOS, Tizen, webOS and more, with versions.
 - **Engines**: Blink, WebKit, Gecko, EdgeHTML, Trident, Presto.
 - **Maker and model** for Android phones and tablets, iPhones, iPads, Macs, TVs and consoles, when the User-Agent or Client Hints give it away.
@@ -135,7 +135,7 @@ Device::bot()->isVerified();     // true, false for an impostor, null when it ca
 - **Bot list updates between releases**: `php artisan device:update` downloads the latest list from this repository, checks its SHA-256 checksum and contents, and uses it only while it's newer than the one built in. Never runs unless you run or schedule it.
 - **iPads that pretend to be Macs**: recognised when the browser gives it away, and flagged as "might be an iPad" when it doesn't. An optional one-line script settles it.
 - **Blade directives**: `@mobile`, `@phone`, `@tablet`, `@desktop`, `@bot`, `@device('tv', 'console')`, each with its `@else` and `@unless` forms.
-- **Fast**: about 50 µs to parse a new User-Agent, and each answer is remembered for the rest of the process (or in your cache store, if you like).
+- **Fast**: about 70 µs to parse a new User-Agent and 3 µs to answer one already seen, measured on a Raspberry Pi 5 (PHP 8.4, JIT on) with `php bin/benchmark`. Answers are remembered for the rest of the request under PHP-FPM, for the life of the worker under Octane or a queue worker, and across both in your cache store if you set one.
 - **Small**: one runtime dependency, [Mobile Detect](https://github.com/serbanghita/Mobile-Detect), for the long tail of phones and tablets.
 - **Drop-in for jenssegers/agent**: `Ruvelo\Device\Agent`, the `Agent` facade and alias, magic `isIphone()` methods and all, and `vendor/bin/device-migrate` to [move an app over](#moving-from-jenssegersagent) in one command.
 
@@ -170,22 +170,38 @@ By hand, it's this:
 
 The package registers the `Agent` alias too, so `Agent::isMobile()` in Blade keeps working without changes. `app('agent')`, `new Agent()` and `new Agent($headers, $userAgent)` behave as before. jenssegers/agent's own test suite runs, unchanged, in [`tests/Unit/JenssegersCompatibilityTest.php`](tests/Unit/JenssegersCompatibilityTest.php).
 
+Every public method of jenssegers/agent and of the Mobile Detect 2 class it extended, and what it does here. "Same" means the same answers for the same input; the exceptions are spelt out.
+
 | jenssegers/agent | Here | Typed API |
 |---|---|---|
-| `isMobile()` | Same (phones and tablets) | `$device->isMobile()` |
-| `isTablet()`, `isPhone()` | Same | `$device->isTablet()`, `isPhone()` |
-| `isDesktop()` | Same; false for TVs, consoles and watches | `$device->isDesktop()` |
-| `isRobot()`, `robot()` | Same, with AI crawlers | `$device->isBot`, `botName`, `botCategory` |
-| `browser()` | Same names ("Chrome", "IE", "Edge"...) plus new ones ("Samsung Internet", "Brave") | `$device->browser->name` |
+| `isMobile($ua, $headers)` | Same: phones and tablets, from the User-Agent, bots included (Googlebot Smartphone is mobile). Mobile Detect 2 also said mobile for WAP-era headers such as `X-Wap-Profile`; that check is `checkHttpHeadersForMobile()` now | `$device->isMobile()`; `formFactor()->isMobile()` for bots too |
+| `isTablet()`, `isPhone()` | Same, bots included | `$device->isTablet()`, `isPhone()` |
+| `isDesktop()` | Changed: false for TVs, consoles and watches | `$device->isDesktop()` |
+| `isRobot()` | Same, from this package's bot list instead of crawler-detect's: more AI crawlers, fewer obscure ones | `$device->isBot` |
+| `robot()` | Same form ("Googlebot", "Curl", "Facebookexternalhit"), from this package's list, so some names differ | `$device->botName`, `botCategory` |
+| `browser()` | Same names ("Chrome", "IE", "Edge"...), plus browsers it called Chrome or Safari: Samsung Internet, Brave, Yandex, DuckDuckGo, in-app browsers, Tizen Browser | `$device->browser->name` |
 | `platform()` | Same names ("Windows", "OS X", "AndroidOS", "iOS") | `$device->os->name` ("macOS", "Android", "iPadOS") |
-| `version($name)` | Same; full browser version from Client Hints | `$device->browser->version`, `$device->os->version` |
+| `version($name, $type)` | Same, from the same patterns; `false` and `null` give `false`. With Client Hints, the browser's real full version ("141.0.7390.66") instead of the frozen "141.0.0.0" | `$device->browser->version`, `$device->os->version` |
 | `device()` | Same (Mobile Detect's names: "iPhone", "Nexus", "Macintosh") | `$device->brand`, `$device->model` |
-| `deviceType()` | Same ("desktop", "phone", "tablet", "robot", "other") | `$device->type` |
+| `deviceType()` | Changed: "other" for TVs, consoles and watches; otherwise the same ("desktop", "phone", "tablet", "robot") | `$device->type` |
 | `languages()` | Same | `$device->languages` |
-| `is('Windows')`, `isIphone()` | Same | `$device->os->is('Windows')` |
-| `match($regex)` | Same | |
-| `setUserAgent()`, `setHttpHeaders()`, `getUserAgent()` | Same | `Device::fromUserAgent($ua, $headers)` |
+| `is($key, $ua, $headers)`, `isIphone()` and other magic methods | Same for systems and devices. Changed: browser names are exact, and device types have keys (see below) | `$device->os->is('Windows')` |
+| `match($regex, $ua)`, `getMatchingRegex()`, `getMatchesArray()` | Same | |
+| `getCrawlerDetect()` | A stand-in with `isCrawler($ua)` and `getMatches()` over this package's bot list, not `Jaybizzle\CrawlerDetect` | `$device->isBot` |
+| `getRules()`, `getDetectionRulesExtended()`, `getBrowsers()`, `getOperatingSystems()`, `getPlatforms()`, `getDesktopDevices()`, `getPhoneDevices()`, `getTabletDevices()`, `getProperties()` | The same shape, with Mobile Detect 4's rules instead of 2's | |
+| `new Agent($headers, $ua)`, `setUserAgent()`, `getUserAgent()` | Same. `setUserAgent(null)` reads the headers again | `Device::fromUserAgent($ua, $headers)` |
+| `setHttpHeaders()`, `getHttpHeaders()`, `getHttpHeader()` | Same; new headers reset the User-Agent. Null reads the current request (Mobile Detect 2 read `$_SERVER`) | |
+| `getUaHttpHeaders()`, `getMobileHeaders()`, `checkHttpHeadersForMobile()`, `getCfHeaders()`, `prepareVersionNo()` | Same | |
+| `getScriptVersion()` | Mobile Detect 4's version, not 2's | |
+| `setCfHeaders()` | Gone: CloudFront's headers are read from `setHttpHeaders()` | |
+| `setDetectionType()` | Gone: `isMobile()` always means phones and tablets | `is('tv')`, `is('console')`, `$device->type` |
+| `mobileGrade()` | Gone: its A/B/C grades describe 2012 browsers | `$device->browser->atLeast()` |
+| `getUserAgents()`, `getUtilities()`, `getMobileDetectionRules()`, `getMobileDetectionRulesExtended()` | Gone: Mobile Detect 4 dropped them | `getBrowsers()`, `getRules()` |
+| `VERSION_TYPE_STRING`, `VERSION_TYPE_FLOAT` | Same | |
+| `MOBILE_GRADE_*`, `DETECTION_TYPE_*`, `VERSION`, `VER` | Gone, with the methods above | |
 | | `toDevice()` | the typed object for this agent |
+
+`device-migrate` points out calls to the methods that are gone and to `getCrawlerDetect()`.
 
 #### What changed, on purpose
 
@@ -245,6 +261,14 @@ $device->isAiBot();      // true for AiCrawler, AiSearch and AiAssistant
 | `Tool` | curl, Wget, python-requests, Go-http-client, Guzzle, Postman, HeadlessChrome... |
 | `Other` | anything else that calls itself a bot, crawler or spider |
 
+A bot's `type` is always `DeviceType::Bot`, so `@mobile` and `$device->isMobile()` are false for crawlers. Many crawl as a phone, though, and `formFactor()` tells which: `Phone` for Googlebot Smartphone, AdsBot-Google-Mobile or Lighthouse's mobile run, `Desktop` for Lighthouse on desktop, `Unknown` for bots that don't say. To serve crawlers the same page a phone gets:
+
+```php
+$device->formFactor()->isMobile();   // true for people on phones and tablets, and for Googlebot Smartphone
+```
+
+The `Agent` does this already: `Agent::isMobile()` is true for Googlebot Smartphone, as it was in jenssegers/agent.
+
 A User-Agent is only a claim: anyone can send "Googlebot". If you grant crawlers anything, [verify them](#verifying-bots). Google-Extended and Applebot-Extended are robots.txt names; their owners crawl as Googlebot and Applebot, so expect them only from impostors.
 
 ### Keeping the bot list current
@@ -257,7 +281,7 @@ php artisan device:update --status   # which list is in use
 php artisan device:update --reset    # delete the download, back to the built-in list
 ```
 
-Before anything is stored, the download must match its published SHA-256 checksum (`bots.json.sha256`), be in a format this version reads, have only patterns that compile, and still file Googlebot, GPTBot and ChatGPT-User correctly while leaving Chrome, Safari and Samsung Internet alone. Anything wrong leaves the current list in place and the command exits non-zero. A stored list is used only while it's newer than the one built into the package, so `composer update` always wins, and a missing or damaged file falls back to the built-in list silently.
+Before anything is stored, the download must match its published SHA-256 checksum (`bots.json.sha256`), be in a format this version reads, have only patterns that compile, and still file Googlebot, GPTBot and ChatGPT-User correctly while leaving about 30 real visitors alone (Chrome, Safari, Samsung Internet, in-app browsers, apps, TVs, consoles). Anything wrong leaves the current list in place and the command exits non-zero. A stored list is used only while it's newer than the one built into the package, so `composer update` always wins. It's checked against the same visitors again when it's loaded (once per file, if the app has a cache): a missing file falls back to the built-in list silently, and a damaged one, or one that now takes people for bots, falls back with a warning in the log (once a day) and a note in `device:update --status`.
 
 It never runs by itself: [schedule it](#installation) if you want it. Under Octane or a queue worker, restart the workers after an update; they read the list once.
 
@@ -296,7 +320,7 @@ What each hint changes:
 | `Sec-CH-UA-Form-Factors` | when asked | Tablet, phone or watch |
 | `Sec-CH-UA-Arch`, `-Bitness` | when asked | `$device->architecture` ("x86", "arm") and `$device->bitness` ("64") |
 
-`$device->usedClientHints` tells you whether hints changed the answer.
+`$device->usedClientHints` tells you whether hints changed the answer. Where the User-Agent knows better, it wins: in-app browsers (Instagram, Facebook, TikTok...) send their web view's brands, Vivaldi and Electron apps send only "Chromium", so their User-Agent names them.
 
 Good to know:
 
@@ -416,7 +440,7 @@ User-agent: *
 Disallow:
 ```
 
-Bots are named by the robots.txt token their operator documents, which isn't always their User-Agent name: `Google-Extended`, `Applebot-Extended`, `bingbot`, `Yandex`, `AdsBot-Google` (which ignores `User-agent: *`), `facebookexternalhit`. Only `block` can be said in robots.txt; throttling and verification are the middleware's job. Fetchers acting for a person that their operators say ignore robots.txt (Google's user-triggered fetchers, Claude-Agent) are left out. Add your own paths with `ai.robots.disallow` and your sitemap with `ai.robots.sitemap`.
+Bots are named by the robots.txt token their operator documents, which isn't always their User-Agent name: `Google-Extended`, `Applebot-Extended`, `bingbot`, `Yandex`, `AdsBot-Google` (which ignores `User-agent: *`), `facebookexternalhit`. Only `block` can be said in robots.txt; throttling and verification are the middleware's job. Fetchers acting for a person that their operators say ignore robots.txt (Google's user-triggered fetchers, Claude-Agent) are left out. Add your own paths with `ai.robots.disallow` and your sitemap with `ai.robots.sitemap`. To say what crawlers may do with your pages once fetched, set `ai.robots.content_signal` to `['search' => true, 'ai-input' => true, 'ai-train' => false]`: it adds `Content-Signal: search=yes, ai-input=yes, ai-train=no` under `User-agent: *` ([Content Signals](https://contentsignals.org)). It's a statement of preference, not something crawlers must obey, and not every operator reads it.
 
 Set `ai.routes` to `true` to serve both files from the config instead, always in sync with it. Delete `public/robots.txt` then: the web server answers before Laravel does. The llms.txt stub ([llmstxt.org](https://llmstxt.org)) takes its title, summary and links from `ai.llms`.
 
@@ -427,6 +451,8 @@ How much of your traffic is people, and how much is search engines, AI crawlers 
 ```
 DEVICE_INSIGHTS=true
 ```
+
+For traffic you've already served, `php artisan device:analyze /var/log/nginx/access.log` gives the same split from an access log, without turning anything on.
 
 | Bucket | Counts |
 |---|---|
@@ -536,6 +562,7 @@ $bot->isVerified();                                // true, false or null
 | Property | Type | |
 |---|---|---|
 | `type` | `DeviceType` | `Desktop`, `Phone`, `Tablet`, `Tv`, `Console`, `Wearable`, `Bot`, `Unknown` |
+| `formFactor()` | `DeviceType` | The hardware the User-Agent describes: the `type` for people; for bots, the device they say they are (`Phone` for Googlebot Smartphone), or `Unknown` |
 | `browser`, `os`, `engine` | `Browser`, `OperatingSystem`, `Engine` | Each with `name` and `version` (strings or null), `major()`, `atLeast()`, `is()`, `known()` |
 | `brand`, `model` | `?string` | "Apple"/"iPhone", "Samsung"/"SM-S938B", "Sony"/"PlayStation 5" |
 | `isBot`, `botName`, `botCategory` | `bool`, `?string`, `?BotCategory` | |
@@ -566,7 +593,7 @@ $bot->isVerified();                                // true, false or null
 }
 ```
 
-For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`. When the browser sent `Sec-CH-UA-Arch` or `-Bitness`, `architecture` and `bitness` are added after `user_agent`. `Device::fromArray()` reads it all back.
+For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`, with `"form_factor": "phone"` added for a bot that says what device it is. When the browser sent `Sec-CH-UA-Arch` or `-Bitness`, `architecture` and `bitness` are added after `user_agent`. `Device::fromArray()` reads it all back.
 
 ### Middleware
 
@@ -585,6 +612,8 @@ For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`. When the brow
 | `device:robots` | Prints robots.txt rules from the `ai` config; `--llms` for the llms.txt stub, `--write` (and `--force`, `--path=`) to write the file |
 | `device:report {--days=7} {--json}` | Prints the Insights counters, one row per day |
 | `device:update {--url=} {--force} {--status} {--reset}` | Downloads, checks and stores the latest bot list |
+| `device:analyze <log> {--format=combined} {--top=10} {--json}` | Reads an access log (nginx's or Apache's combined format, gzipped or not; `--format=user-agents` for one User-Agent per line) and shows how much of it is people, search engines, AI crawlers and other bots, the top AI crawlers, bots, browsers and systems. Memory stays the same however long the log. Claimed bots are checked against the IP ranges `device:sync-bot-ranges` saved, if any; never by DNS, so it makes no network calls |
+| `device:explain "<user-agent>" {--hint=*} {--json}` | Shows what a User-Agent is detected as and why: the bot rule, its category and operator, the browser and system rules, the Client Hints used or ignored, and what decided the device type. `--hint=` adds a request header, as `Name=value` (`--hint='Sec-CH-UA-Mobile=?0'`). `Detector::explain()` returns the same, for code; the wording of the steps may change between releases |
 | `device:migrate {--dry-run} {--force} {--path=*}` | Moves the app from jenssegers/agent: rewrites class names, removes the old provider, points out what to check. Also `vendor/bin/device-migrate`, which runs without booting Laravel |
 
 ### Events and exceptions
@@ -593,14 +622,37 @@ Detection changes nothing, so there are no events. Exceptions implement `Ruvelo\
 
 ### In your tests
 
-`Ruvelo\Device\Testing\UserAgents` holds real, current User-Agents, so you don't have to collect them:
+`Ruvelo\Device\Testing\UserAgents` holds real, current User-Agents, so you don't have to collect them: browsers (`CHROME_WINDOWS`, `CHROME_MAC`, `EDGE_WINDOWS`, `FIREFOX_WINDOWS`, `FIREFOX_LINUX`, `SAFARI_MAC`), phones and tablets (`IPHONE`, `CHROME_IPHONE`, `INSTAGRAM_IPHONE`, `IPAD`, `CHROME_ANDROID`, `FIREFOX_ANDROID`, `SAMSUNG_GALAXY`, `ANDROID_TABLET`), `SMART_TV`, `PLAYSTATION`, and bots (`GOOGLEBOT`, `GOOGLEBOT_SMARTPHONE`, `BINGBOT`, `APPLEBOT`, `GPTBOT`, `CHATGPT_USER`, `OAI_SEARCHBOT`, `CLAUDEBOT`, `CLAUDE_USER`, `PERPLEXITYBOT`, `FACEBOOK_PREVIEW`, `HEADLESS_CHROME`, `CURL`). `UserAgents::bot('GPTBot')` gives one by bot name.
+
+The `InteractsWithDevice` trait makes the next requests come from one of them:
 
 ```php
+use Ruvelo\Device\Testing\InteractsWithDevice;
 use Ruvelo\Device\Testing\UserAgents;
 
-$this->withHeader('User-Agent', UserAgents::IPHONE)->get('/')->assertSee('Get the app');
-$this->withHeader('User-Agent', UserAgents::GPTBOT)->get('/articles/1')->assertForbidden();
+class HomeTest extends TestCase
+{
+    use InteractsWithDevice;
+
+    public function test_phones_get_the_app_banner(): void
+    {
+        $this->asDevice(UserAgents::IPHONE)->get('/')->assertSee('Get the app');
+    }
+
+    public function test_training_crawlers_are_blocked(): void
+    {
+        $this->asBot('GPTBot')->get('/articles/1')->assertForbidden();
+    }
+
+    public function test_android_tablets(): void
+    {
+        // Client Hints, or any other header, as the second argument.
+        $this->asDevice(UserAgents::CHROME_ANDROID, ['Sec-CH-UA-Mobile' => '?0'])->get('/')->assertSee('tablet layout');
+    }
+}
 ```
+
+The headers go on every later request in the test, and on the current request too, so `Device::fromRequest()` and the `Agent` facade answer for that device in code you call directly. `asBot()` throws for a name it has no User-Agent for; pass a real one to `asDevice()` then.
 
 For bot verification, swap the DNS resolver so no test touches the network, and fake the operators' files with `Http::fake()` before running `device:sync-bot-ranges`:
 
@@ -618,7 +670,8 @@ $this->app->instance(DnsResolver::class, new FakeDns(
 
 - **Proxies and CDNs**: verification and per-bot throttling read `$request->ip()`. Configure [trusted proxies](https://laravel.com/docs/requests#configuring-trusted-proxies) (Cloudflare, a load balancer) so it's the visitor's address.
 - **Scheduler**: `Schedule::command('device:sync-bot-ranges')->weekly()`, as in [Installation](#installation). Each server reads its own ranges file, so don't add `onOneServer()` unless `bots.verification.ranges_path` points at storage they share. Run it in your deploy script too, so a fresh server starts with ranges.
-- **Octane and queues**: the ranges file is re-read within a minute of a sync; nothing else is kept between requests.
+- **Octane and queues**: the ranges file is re-read within a minute of a sync. Detection answers are remembered for the life of the worker (up to 500 User-Agents, the oldest dropped first) and the bot list is read once, so restart workers after `device:update`.
+- **`cache.store`**: usually not worth it. Parsing a new User-Agent takes about 70 µs and answers are already remembered in memory; a Redis or database round trip often costs as much as parsing. Set it only for a fast store close to PHP, and measure with your own traffic first.
 - **Route caching**: the optional `/robots.txt` and `/llms.txt` routes use a controller, so `route:cache` keeps them.
 - **Cache**: throttling uses Laravel's rate limiter (the default cache store); DNS answers use `bots.verification.dns_cache_store`; Insights counters use `insights.cache_store` (or a table with the `database` driver). Counters are shared by every server using the same store.
 - **Bot list updates**: `device:update` writes `bot_list.path` on the server it runs on. With several servers, run it on each (or point `bot_list.path` at shared storage), and restart Octane or queue workers afterwards: they read the list once.
@@ -627,9 +680,11 @@ $this->app->instance(DnsResolver::class, new FakeDns(
 
 The package keeps its own rule tables, in [`src/Detection`](src/Detection), ordered from most to least specific: bots, browsers, operating systems, then TVs, consoles, wearables and Android makers. Client Hints override the User-Agent where they're more reliable. [Mobile Detect](https://github.com/serbanghita/Mobile-Detect) (MIT, maintained) answers only what those tables don't recognise, the long tail of phones and tablets, and provides the device names behind `Agent::device()` and the magic `isNexus()`-style methods. It has no dependencies of its own beyond PSR-16, which Laravel already ships.
 
-The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.03", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
+The bot rules are a versioned list ([`Detection/BotList`](src/Detection/BotList.php)) in one format for the built-in list and the downloaded one: `{"schema": 1, "version": "2026.12.24", "rules": [{"pattern": ..., "name": ..., "category": ...}]}`. The built-in list is written in PHP and exported to [`resources/bots.json`](resources/bots.json) by `composer bots`; a test fails if the two drift apart.
 
-Each answer is kept in memory for the life of the process, up to 500 User-Agents, so long-running workers don't grow. Set `cache.store` to share answers between processes; entries are keyed by the rules' version and the bot list's version, so an update never serves stale answers.
+Each answer is kept in memory for as long as PHP keeps the detector: one request under PHP-FPM, the whole worker under Octane or `queue:work`, up to 500 User-Agents, so long-running workers don't grow. The bot list is matched as a few combined regular expressions rather than one per bot, so a visitor who isn't a bot costs a handful of `preg_match()` calls. `cache.store` shares answers between processes; entries are keyed by the rules' version, the bot list's version and Mobile Detect's, so an update never serves stale answers. (A test pins the rules' version to a hash of the detection code, so a change can't ship without it.)
+
+To see which rule decided what for one User-Agent, run `php artisan device:explain "<user-agent>"`.
 
 Found a User-Agent it gets wrong? [Open an issue](https://github.com/Ruvelo/laravel-device/issues) with the string (and the `Sec-CH-UA-*` headers, if any), or add it to [`tests/Fixtures/user-agents.php`](tests/Fixtures/user-agents.php) in a pull request.
 
@@ -695,7 +750,7 @@ php artisan vendor:publish --tag=device-config
 | `bot_list.path` | `storage/app/device/bots.json` (`DEVICE_BOT_LIST_PATH`) | Where `device:update` stores the downloaded list; `null` ignores downloaded lists |
 | `bot_list.url` | this repository's `resources/bots.json` on `main` (`DEVICE_BOT_LIST_URL`) | Where `device:update` downloads from (https only; the checksum is read from the same URL plus `.sha256`) |
 | `bot_list.timeout` | `10` | Seconds before a download gives up |
-| `cache.store` | `null` (`DEVICE_CACHE_STORE`) | A cache store to share answers between requests; memory only when null |
+| `cache.store` | `null` (`DEVICE_CACHE_STORE`) | A cache store to share answers between requests and processes; memory only when null, which is usually fastest (see [In production](#in-production)) |
 | `cache.ttl` | one week | How long cached answers live |
 | `ipad_cookie` | `device_ipad` | The cookie `@detectIpad` sets; `null` turns it off |
 | `max_length` | `1000` | Longer User-Agents are cut before parsing |
@@ -714,6 +769,7 @@ php artisan vendor:publish --tag=device-config
 | `ai.routes` | `false` | Serve `/robots.txt` and `/llms.txt` from these rules |
 | `ai.robots.disallow` | `[]` | Paths to disallow for `User-agent: *` in the generated robots.txt |
 | `ai.robots.sitemap` | `null` | A sitemap URL (or a list) to add to it |
+| `ai.robots.content_signal` | `null` | A `Content-Signal` line for `User-agent: *`: `['search' => true, 'ai-input' => true, 'ai-train' => false]`, or the line as a string |
 | `ai.llms.title`, `ai.llms.description`, `ai.llms.sections` | app name, none, a link to the home page | The generated llms.txt |
 
 If you published the config before this release, the new top-level keys still apply with their defaults: Laravel merges the package's config under yours. Publish again (or copy the `bots`, `ai`, `insights` and `bot_list` blocks, and `send` into `client_hints`) to change them.
@@ -731,6 +787,44 @@ Nothing to do: every addition is opt-in, and the API, config keys and JSON shape
 - **`Sec-CH-UA` GREASE brands with leading punctuation**, like MDN's `"(Not(A:Brand"`, are now ignored. A Chromium build that sends only that and `"Chromium"` used to come out as a browser named "(Not(A:Brand"; it's now "Chromium".
 - **The bot list now lives in one format** shared with downloads. `Bots::rules()` returns the list in use; the built-in one is `Bots::builtInRules()`.
 - **Cached answers** (with `cache.store` set) are keyed by the bot list's version too, so they're recomputed once after the upgrade, and again whenever `device:update` stores a newer list.
+
+## Questions
+
+**Does it work with Laravel 10 or 11, or PHP 8.2?** No. It needs Laravel 12.4.1+ or 13 and PHP 8.3+, which is what CI tests, and Composer will refuse it elsewhere. On older apps, stay on jenssegers/agent until you upgrade Laravel.
+
+**Can I use it outside Laravel?** Partly. It requires `laravel/framework`, but the detection doesn't need a booted app: `(new \Ruvelo\Device\Detector)->fromUserAgent($userAgent)` and `new \Ruvelo\Device\Agent` work with Composer's autoloader alone. Configuration, the cache, middleware, Blade and commands need Laravel. For a framework-agnostic parser, see the comparison below.
+
+**Can it be installed next to jenssegers/agent, or Mobile Detect 2 or 3?** No. jenssegers/agent needs Mobile Detect 2 and this package needs Mobile Detect 4, which Composer can't install together; the same goes for any package that needs Mobile Detect 2 or 3. `composer why mobiledetect/mobiledetectlib` names the package holding it back. [Moving from jenssegers/agent](#moving-from-jenssegersagent) has the order that works.
+
+**Why is my iPad a Mac?** Since iPadOS 13, Safari on an iPad asks for the desktop site and sends a Mac User-Agent, with nothing to tell them apart. Such visitors get `mightBeIpad()`; [iPads](#ipads) shows how a few lines of JavaScript confirm it. Chrome, Firefox and Edge on an iPad are caught, as they add their iOS token.
+
+**Is Googlebot mobile?** It's a bot: `type` is `Bot`, and `$device->isMobile()` and `@mobile` are false for every bot. `formFactor()` says what it crawls as: `Phone` for Googlebot Smartphone. jenssegers/agent's `Agent::isMobile()` keeps its old answer (true). See [Bots](#bots).
+
+**My pages are cached by a CDN or a page cache. Does that matter?** Yes: if the HTML differs by device, a cache that ignores the User-Agent serves the first visitor's version to everyone. Vary the cache on the User-Agent (or on a device class your CDN computes), and on the `Sec-CH-UA-*` hints you rely on, or render the differences with CSS and JavaScript instead.
+
+**My Dusk tests see a bot.** Headless Chrome sends `HeadlessChrome`, which is a `Tool` bot. Give the Dusk driver a real User-Agent (`--user-agent=` in `DuskTestCase`'s Chrome options), or test device-dependent pages with [`asDevice()`](#in-your-tests) in feature tests.
+
+**What about queued jobs?** A job has no request, so `Device::fromRequest()` there sees an empty one. Pass the User-Agent (and any hints) to the job and detect inside it: `app(Detector::class)->fromUserAgent($userAgent, $headers)`. A `Device` also survives `toArray()` and `Device::fromArray()`.
+
+**Another package already has `@mobile` and `@desktop` Blade directives.** hisorange/browser-detect, for one, registers directives with the same names. Set `blade_directives` to `false` in `config/device.php` and this package registers none, so the other's stay.
+
+## Compared with other packages
+
+What each one is for, from its own documentation. No speed figures: they're measured differently and depend on the machine.
+
+| | This package | jenssegers/agent | matomo/device-detector | whichbrowser/parser | mobiledetect/mobiledetectlib | hisorange/browser-detect |
+|---|---|---|---|---|---|---|
+| Kind | Laravel package | Laravel package, last released in 2020 | Framework-agnostic library | Framework-agnostic library | Framework-agnostic library | Laravel package |
+| Licence | MIT | MIT | LGPL-3.0 | MIT | MIT | MIT |
+| Browser, system, engine | Yes | Yes | Yes | Yes | Versions only | Yes |
+| Phone or tablet | Yes | Yes (Mobile Detect 2) | Yes | Yes | Yes: what it's for | Yes |
+| Brand and model | Common makers | Device names (Mobile Detect) | Yes, the most detailed | Yes | Device names | Yes |
+| Bot detection | Categories (search, AI training, AI search, AI assistant...) | Yes (Crawler Detect) | Yes, with categories | Yes | No | Yes |
+| Bot verification by IP or DNS | Yes | No | No | No | No | No |
+| Client Hints | Yes | No | Yes | No | No | Not documented |
+| jenssegers/agent's API | Yes, as `Agent` | Yes | No | No | No (version 2 was its parent class) | No |
+
+Pick matomo/device-detector when you need the widest coverage of devices and apps and don't mind its size or the LGPL; Mobile Detect alone when phone or tablet is all you need, anywhere in PHP.
 
 ## Contributing
 

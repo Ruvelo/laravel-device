@@ -12,3 +12,4 @@
 /pint.json export-ignore
 /testbench.yaml.dist export-ignore
 /bin/export-bot-list export-ignore
+/bin/benchmark export-ignore

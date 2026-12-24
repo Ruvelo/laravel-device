@@ -158,7 +158,11 @@ final class UpdateBotListCommand extends Command
 
         $this->components->twoColumnDetail('In use', "{$active->version} ({$active->source}, ".count($active->rules).' rules)');
         $this->components->twoColumnDetail('Built in', BotList::BUILT_IN_VERSION);
-        $this->components->twoColumnDetail('Downloaded', $stored !== null ? $stored->version : (BotList::path() === null ? 'turned off' : 'none'));
+        $this->components->twoColumnDetail('Downloaded', $stored !== null ? $stored->version : (BotList::path() === null ? 'turned off' : (BotList::refusal() !== null ? 'refused' : 'none')));
+
+        if (BotList::refusal() !== null) {
+            $this->components->warn((string) BotList::refusal());
+        }
 
         return self::SUCCESS;
     }

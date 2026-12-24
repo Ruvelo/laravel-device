@@ -98,6 +98,79 @@ final class AgentTest extends TestCase
         }
     }
 
+    public function test_robot_names_are_the_matched_name_without_a_slash(): void
+    {
+        // As crawler-detect's getMatches() gave them to jenssegers/agent, capitalised.
+        $this->assertSame('Curl', $this->agent('curl/8.5.0')->robot());
+        $this->assertSame('Wget', $this->agent('Wget/1.21.4')->robot());
+        $this->assertSame('WhatsApp', $this->agent('WhatsApp/2.23.20.0 A')->robot());
+        $this->assertSame('Okhttp', $this->agent('okhttp/4.12.0')->robot());
+        $this->assertSame('Java', $this->agent('Java/17.0.2')->robot());
+        $this->assertSame('Googlebot', $this->agent(UserAgents::GOOGLEBOT)->robot());
+    }
+
+    public function test_bots_with_a_phone_user_agent_are_mobile_as_in_jenssegers(): void
+    {
+        $smartphone = $this->agent(UserAgents::GOOGLEBOT_SMARTPHONE);
+
+        $this->assertTrue($smartphone->isRobot());
+        $this->assertTrue($smartphone->isMobile());
+        $this->assertTrue($smartphone->isPhone());
+        $this->assertFalse($smartphone->isTablet());
+        $this->assertFalse($smartphone->isDesktop());
+        $this->assertTrue($smartphone->is('mobile'));
+        $this->assertSame('phone', $smartphone->deviceType());
+        $this->assertSame('Googlebot', $smartphone->robot());
+
+        $desktop = $this->agent(UserAgents::GOOGLEBOT);
+        $this->assertFalse($desktop->isMobile());
+        $this->assertFalse($desktop->isDesktop());
+        $this->assertSame('robot', $desktop->deviceType());
+    }
+
+    public function test_in_app_browsers_are_not_robots(): void
+    {
+        $pinterest = $this->agent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]');
+        $this->assertFalse($pinterest->isRobot());
+        $this->assertSame('Pinterest', $pinterest->browser());
+        $this->assertTrue($pinterest->isPhone());
+
+        $google = $this->agent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/318.0.639535045 Mobile/15E148 Safari/604.1');
+        $this->assertSame('Google App', $google->browser());
+        $this->assertSame('318.0.639535045', $google->version('Google App'));
+    }
+
+    public function test_get_crawler_detect_answers_like_crawler_detect(): void
+    {
+        $agent = $this->agent(UserAgents::GOOGLEBOT);
+        $crawlerDetect = $agent->getCrawlerDetect();
+
+        $this->assertTrue($crawlerDetect->isCrawler());
+        $this->assertSame('Googlebot', $crawlerDetect->getMatches());
+        $this->assertTrue($crawlerDetect->isCrawler('curl/8.5.0'));
+        $this->assertSame('curl', $crawlerDetect->getMatches());
+        $this->assertFalse($crawlerDetect->isCrawler(UserAgents::IPHONE));
+        $this->assertNull($crawlerDetect->getMatches());
+    }
+
+    public function test_mobile_detect_helpers_that_were_one_liners(): void
+    {
+        $agent = new Agent([
+            'HTTP_USER_AGENT' => UserAgents::CHROME_WINDOWS,
+            'HTTP_X_WAP_PROFILE' => 'http://wap.example.com/profile.xml',
+            'HTTP_CLOUDFRONT_IS_MOBILE_VIEWER' => 'true',
+        ]);
+
+        $this->assertTrue($agent->checkHttpHeadersForMobile());
+        $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->checkHttpHeadersForMobile());
+        $this->assertSame(['HTTP_CLOUDFRONT_IS_MOBILE_VIEWER' => 'true'], $agent->getCfHeaders());
+        $this->assertSame('HTTP_USER_AGENT', $agent->getUaHttpHeaders()[0]);
+        $this->assertArrayHasKey('HTTP_X_WAP_PROFILE', $agent->getMobileHeaders());
+        $this->assertMatchesRegularExpression('/^\d+\.\d+/', $agent->getScriptVersion());
+        $this->assertSame(10.157, $agent->prepareVersionNo('10_15_7'));
+        $this->assertSame(Agent::getRules(), Agent::getDetectionRulesExtended());
+    }
+
     public function test_modern_platforms_and_browsers(): void
     {
         $this->assertSame('OS X', $this->agent(UserAgents::SAFARI_MAC)->platform());
@@ -189,6 +262,22 @@ final class AgentTest extends TestCase
         $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->device());
     }
 
+    public function test_device_names_are_remembered_with_their_match(): void
+    {
+        $first = $this->agent(UserAgents::IPHONE);
+        $this->assertSame('iPhone', $first->device());
+        $regex = $first->getMatchingRegex();
+
+        $second = $this->agent(UserAgents::IPHONE);
+        $this->assertSame('iPhone', $second->device());
+        $this->assertSame($regex, $second->getMatchingRegex());
+        $this->assertSame($first->getMatchesArray(), $second->getMatchesArray());
+
+        $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->device());
+        $this->assertFalse($this->agent(UserAgents::CHROME_WINDOWS)->device());
+        $this->assertSame('iPad', $second->device(UserAgents::IPAD));
+    }
+
     public function test_match(): void
     {
         $agent = $this->agent(UserAgents::IPHONE);
@@ -198,6 +287,94 @@ final class AgentTest extends TestCase
         $this->assertSame('18', $agent->getMatchesArray()[1] ?? null);
         $this->assertFalse($agent->match('Android'));
         $this->assertTrue($agent->match('Android', UserAgents::CHROME_ANDROID));
+    }
+
+    public function test_version_is_and_match_take_what_browser_and_platform_return(): void
+    {
+        // Under strict_types, as this file is: version($agent->browser()) must not throw when there's no browser.
+        $agent = $this->agent('Dart/3.2 (dart:io)');
+
+        $this->assertFalse($agent->browser());
+        $this->assertFalse($agent->version($agent->browser()));
+        $this->assertFalse($agent->version($agent->platform()));
+        $this->assertFalse($agent->version(null));
+        $this->assertFalse($agent->is($agent->browser()));
+        $this->assertFalse($agent->is(null));
+        $this->assertFalse($agent->match(false));
+        $this->assertSame('10.0', $this->agent(UserAgents::CHROME_WINDOWS)->version($this->agent(UserAgents::CHROME_WINDOWS)->platform()));
+    }
+
+    public function test_is_takes_another_user_agent_or_headers_like_mobile_detect(): void
+    {
+        $agent = $this->agent(UserAgents::CHROME_WINDOWS);
+
+        $this->assertTrue($agent->is('iPhone', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('iOS', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('Safari', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('mobile', UserAgents::IPHONE));
+        $this->assertTrue($agent->is('iPhone', null, ['HTTP_USER_AGENT' => UserAgents::IPHONE]));
+        $this->assertFalse($agent->is('Windows', UserAgents::IPHONE));
+
+        // For that answer only: the agent still describes its own User-Agent.
+        $this->assertTrue($agent->is('Windows'));
+        $this->assertFalse($agent->is('iPhone'));
+        $this->assertSame(UserAgents::CHROME_WINDOWS, $agent->getUserAgent());
+    }
+
+    public function test_is_methods_read_the_headers_they_are_given(): void
+    {
+        $agent = $this->agent(UserAgents::CHROME_WINDOWS);
+        $phone = ['HTTP_USER_AGENT' => UserAgents::IPHONE];
+
+        $this->assertTrue($agent->isMobile(null, $phone));
+        $this->assertTrue($agent->isPhone(null, $phone));
+        $this->assertFalse($agent->isTablet(null, $phone));
+        $this->assertFalse($agent->isDesktop(null, $phone));
+        $this->assertTrue($agent->isDesktop());
+
+        // Client Hints in those headers describe that User-Agent.
+        $hints = ['HTTP_SEC_CH_UA_MOBILE' => '?0', 'HTTP_SEC_CH_UA_PLATFORM' => '"Android"'];
+        $this->assertTrue($agent->isTablet(UserAgents::CHROME_ANDROID, $hints));
+        $this->assertFalse($agent->isTablet(UserAgents::CHROME_ANDROID));
+    }
+
+    public function test_set_user_agent_null_reads_the_headers_again(): void
+    {
+        $agent = new Agent(['HTTP_USER_AGENT' => UserAgents::IPHONE]);
+
+        $agent->setUserAgent(UserAgents::CURL);
+        $this->assertTrue($agent->isRobot());
+
+        $this->assertSame(UserAgents::IPHONE, $agent->setUserAgent(null));
+        $this->assertSame(UserAgents::IPHONE, $agent->getUserAgent());
+        $this->assertTrue($agent->isPhone());
+    }
+
+    public function test_new_headers_reset_the_user_agent_like_mobile_detect(): void
+    {
+        $agent = new Agent(['HTTP_USER_AGENT' => UserAgents::IPHONE]);
+
+        $agent->setHttpHeaders(['HTTP_USER_AGENT' => UserAgents::FIREFOX_LINUX]);
+        $this->assertSame('Firefox', $agent->browser());
+
+        $agent->setHttpHeaders(['HTTP_ACCEPT' => 'text/html']);
+        $this->assertSame('', $agent->getUserAgent());
+        $this->assertFalse($agent->browser());
+    }
+
+    public function test_client_hints_survive_a_second_user_agent_header(): void
+    {
+        // A proxy that keeps the original in X-Original-User-Agent: Mobile Detect joins the two.
+        $agent = new Agent([
+            'HTTP_USER_AGENT' => UserAgents::CHROME_WINDOWS,
+            'HTTP_X_ORIGINAL_USER_AGENT' => UserAgents::CHROME_WINDOWS,
+            'HTTP_SEC_CH_UA' => '"Brave";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+            'HTTP_SEC_CH_UA_PLATFORM' => '"Windows"',
+        ]);
+
+        $this->assertSame(UserAgents::CHROME_WINDOWS.' '.UserAgents::CHROME_WINDOWS, $agent->getUserAgent());
+        $this->assertSame('Brave', $agent->browser());
+        $this->assertTrue($agent->toDevice()->usedClientHints);
     }
 
     public function test_unknown_methods_throw(): void

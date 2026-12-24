@@ -206,6 +206,9 @@ return [
         'robots' => [
             'disallow' => [], // paths for "User-agent: *"
             'sitemap' => null, // a URL, or a list of them
+            // A Content-Signal line for "User-agent: *" (https://contentsignals.org), e.g.
+            // ['search' => true, 'ai-input' => true, 'ai-train' => false]. Off when null.
+            'content_signal' => null,
         ],
         'llms' => [
             'title' => null, // null: app.name

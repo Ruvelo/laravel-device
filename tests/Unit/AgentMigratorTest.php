@@ -138,4 +138,40 @@ final class AgentMigratorTest extends TestCase
             [13, "is('bot') is true for more bots now (GPTBot, Applebot, DuckDuckBot...), from this package's bot list."],
         ], array_map(fn (Finding $finding): array => [$finding->line, $finding->message], $findings));
     }
+
+    public function test_it_points_out_crawler_detect_and_methods_that_are_gone(): void
+    {
+        $root = sys_get_temp_dir().'/device-migrate-'.bin2hex(random_bytes(6));
+        mkdir($root.'/app', 0777, true);
+        file_put_contents($root.'/composer.json', '{}');
+        file_put_contents($root.'/app/Legacy.php', <<<'PHP'
+            <?php
+
+            use Jenssegers\Agent\Agent;
+
+            function legacy(Agent $agent): array
+            {
+                return [
+                    $agent->getCrawlerDetect()->isCrawler(),
+                    $agent->mobileGrade(),
+                    $agent->setDetectionType('extended'),
+                    Agent::getMobileDetectionRules(),
+                    $agent->getMatchingRegex(),
+                ];
+            }
+
+            PHP);
+
+        try {
+            $plan = (new AgentMigrator($root))->plan();
+        } finally {
+            (new Filesystem)->deleteDirectory($root);
+        }
+
+        $behaviour = array_map(fn (Finding $finding): int => $finding->line, $plan->findings(Finding::BEHAVIOUR));
+        $manual = array_map(fn (Finding $finding): array => [$finding->line, strtok($finding->message, ' ')], $plan->findings(Finding::MANUAL));
+
+        $this->assertSame([8], $behaviour);
+        $this->assertSame([[9, 'mobileGrade()'], [10, 'setDetectionType()'], [11, 'getMobileDetectionRules()']], $manual);
+    }
 }

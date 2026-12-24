@@ -90,6 +90,44 @@ final class ClientHintsTest extends TestCase
         $this->assertSame('7.6.3797.52', $device->browser->version);
     }
 
+    public function test_in_app_browsers_keep_their_name_under_hints(): void
+    {
+        // In-app browsers run in Android's web view and send its brands.
+        $webView = ['Sec-CH-UA' => '"Chromium";v="122", "Not(A:Brand";v="24", "Android WebView";v="122"', 'Sec-CH-UA-Mobile' => '?1', 'Sec-CH-UA-Platform' => '"Android"'];
+
+        $instagram = Device::fromUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A.240305.019.A1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.105 Mobile Safari/537.36 Instagram 321.0.0.39.106 Android (34/14; 420dpi; 1080x2205; Google/google; Pixel 8; shiba; shiba; en_US; 577210397)', $webView);
+        $facebook = Device::fromUserAgent('Mozilla/5.0 (Linux; Android 14; SM-S918B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.105 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/453.0.0.37.111;]', $webView);
+        $tiktok = Device::fromUserAgent('Mozilla/5.0 (Linux; Android 13; SM-A536B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.230 Mobile Safari/537.36 trill_330004 JsSdk/1.0 NetType/WIFI Channel/googleplay AppName/musical_ly app_version/33.0.4 ByteLocale/en ByteFullLocale/en Region/GB Spark/1.4.6.3-bugfix AppVersion/33.0.4 BytedanceWebview/d8a21c6', $webView);
+
+        $this->assertSame('Instagram 321.0.0.39.106', (string) $instagram->browser);
+        $this->assertSame('Facebook', $facebook->browser->name);
+        $this->assertSame('TikTok', $tiktok->browser->name);
+        $this->assertSame('Android', $instagram->os->name);
+        $this->assertTrue($instagram->usedClientHints);
+    }
+
+    public function test_android_web_view_brand_is_generic(): void
+    {
+        $device = Device::fromUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A.240305.019.A1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.105 Mobile Safari/537.36', [
+            'Sec-CH-UA' => '"Chromium";v="122", "Not(A:Brand";v="24", "Android WebView";v="122"',
+        ]);
+
+        $this->assertSame('Android WebView', $device->browser->name);
+        $this->assertSame('122.0.6261.105', $device->browser->version);
+    }
+
+    public function test_electron_apps_stay_chrome_under_hints(): void
+    {
+        $slack = Device::fromUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Slack/4.36.140 Chrome/120.0.6099.291 Electron/28.2.5 Safari/537.36 Sonic Slack_SSB/4.36.140', [
+            'Sec-CH-UA' => '"Not_A Brand";v="8", "Chromium";v="120"',
+            'Sec-CH-UA-Platform' => '"macOS"',
+            'Sec-CH-UA-Mobile' => '?0',
+        ]);
+
+        $this->assertSame('Chrome 120.0.6099.291', (string) $slack->browser);
+        $this->assertSame('macOS', $slack->os->name);
+    }
+
     public function test_android_model_and_version_come_from_hints_when_the_user_agent_is_reduced(): void
     {
         $device = Device::fromUserAgent(UserAgents::CHROME_ANDROID, [

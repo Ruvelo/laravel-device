@@ -16,7 +16,8 @@ use Ruvelo\Device\BotCategory;
  * "Googlebot", not the whole User-Agent.
  *
  * Sources: each operator's published User-Agent documentation, checked
- * October 2026 and again in December 2026. Some "bots" are robots.txt tokens only and never appear in a
+ * October 2026 and again in December 2026, cross-checked against the
+ * ai.robots.txt project's list (December 2026). Some "bots" are robots.txt tokens only and never appear in a
  * User-Agent (Google-Extended, Applebot-Extended): they are listed so that a
  * request spoofing them is still recognised, but expect no real traffic.
  */
@@ -39,12 +40,21 @@ final class Bots
         }
 
         // Anything that calls itself a bot, crawler or spider, or links to its own docs.
-        // CUBOT is a phone maker, not a bot.
-        if (preg_match('~[a-z0-9._-]*(?:bot|crawler|spider|scraper)(?![a-z])~i', $userAgent, $match)
-            && stripos($match[0], 'cubot') === false) {
-            $token = trim($match[0], '._-');
+        // Not a phone's model name, though: CUBOT is a phone maker, ROBOT-X1 a phone.
+        if (preg_match_all('~[a-z0-9._-]*(?:bot|crawler|spider|scraper)(?![a-z])~i', $userAgent, $matches)) {
+            $model = null;
 
-            return ['name' => $token, 'category' => BotCategory::Other, 'token' => $token];
+            foreach ($matches[0] as $match) {
+                $model ??= Hardware::androidModel($userAgent) ?? '';
+
+                if (stripos($match, 'cubot') !== false || ($model !== '' && stripos($model, $match) !== false)) {
+                    continue;
+                }
+
+                $token = trim($match, '._-');
+
+                return ['name' => $token, 'category' => BotCategory::Other, 'token' => $token];
+            }
         }
 
         if (preg_match('~\(compatible;[^)]*\+?https?://~i', $userAgent, $match)) {
@@ -86,11 +96,23 @@ final class Bots
             ['Google-NotebookLM', 'Google-NotebookLM', BotCategory::AiAssistant],
             ['Google-GeminiNotebook', 'Google-GeminiNotebook', BotCategory::AiAssistant],
             ['Amzn-User', 'Amzn-User', BotCategory::AiAssistant],
+            ['Kimi-User', 'Kimi-User', BotCategory::AiAssistant],
+            ['TongyiBot', 'TongyiBot', BotCategory::AiAssistant],
+            ['YiyanBot', 'YiyanBot', BotCategory::AiAssistant],
+            ['DoubaoBot', 'DoubaoBot', BotCategory::AiAssistant],
+            ['GoogleAgent-URLContext', 'GoogleAgent-URLContext', BotCategory::AiAssistant],
+            ['kagi-fetcher', 'kagi-fetcher', BotCategory::AiAssistant],
+            ['KlaviyoAIBot', 'KlaviyoAIBot', BotCategory::AiAssistant],
+            ['ElevenlabsBot', 'ElevenlabsBot', BotCategory::AiAssistant],
 
             // Hosted browsers an AI agent drives for a person. They send a real
             // browser's User-Agent with the agent's token added.
             ['Claude-Agent', 'Claude-Agent', BotCategory::AiAssistant],
             ['Google-Agent', 'Google-Agent', BotCategory::AiAssistant],
+            ['GoogleAgent-Mariner', 'GoogleAgent-Mariner', BotCategory::AiAssistant],
+            ['Manus-User', 'Manus-User', BotCategory::AiAssistant],
+            ['AmazonBuyForMe', 'AmazonBuyForMe', BotCategory::AiAssistant],
+            ['NovaAct', 'NovaAct', BotCategory::AiAssistant],
 
             // AI search indexers.
             ['OAI-SearchBot', 'OAI-SearchBot', BotCategory::AiSearch],
@@ -102,6 +124,11 @@ final class Bots
             ['YouBot', 'YouBot', BotCategory::AiSearch],
             ['PhindBot', 'PhindBot', BotCategory::AiSearch],
             ['Andibot', 'Andibot', BotCategory::AiSearch],
+            ['Kimi-SearchBot', 'Kimi-SearchBot', BotCategory::AiSearch],
+            ['ExaSearchBot', 'ExaSearchBot', BotCategory::AiSearch],
+            ['amazon-kendra', 'amazon-kendra', BotCategory::AiSearch],
+            ['Cloudflare-AutoRAG', 'Cloudflare-AutoRAG', BotCategory::AiSearch],
+            ['atlassian-bot', 'atlassian-bot', BotCategory::AiSearch],
 
             // AI training crawlers.
             ['GPTBot', 'GPTBot', BotCategory::AiCrawler],
@@ -133,6 +160,21 @@ final class Bots
             ['Webzio-Extended', 'Webzio-Extended', BotCategory::AiCrawler],
             ['VelenPublicWebCrawler', 'VelenPublicWebCrawler', BotCategory::AiCrawler],
             ['QualifiedBot', 'QualifiedBot', BotCategory::AiCrawler],
+            ['DeepSeekBot', 'DeepSeekBot', BotCategory::AiCrawler],
+            ['QwenBot', 'QwenBot', BotCategory::AiCrawler],
+            ['ERNIEBot', 'ERNIEBot', BotCategory::AiCrawler],
+            ['KimiBot', 'KimiBot', BotCategory::AiCrawler],
+            ['MoonshotBot', 'MoonshotBot', BotCategory::AiCrawler],
+            ['GrokBot', 'GrokBot', BotCategory::AiCrawler],
+            ['xAI-Grok', 'xAI-Grok', BotCategory::AiCrawler],
+            ['LAIONDownloader', 'LAIONDownloader', BotCategory::AiCrawler],
+            ['Brightbot', 'Brightbot', BotCategory::AiCrawler],
+            ['bedrockbot', 'bedrockbot', BotCategory::AiCrawler],
+            ['FirecrawlAgent', 'FirecrawlAgent', BotCategory::AiCrawler],
+            ['ICC-Crawler', 'ICC-Crawler', BotCategory::AiCrawler],
+            ['Cotoyogi', 'Cotoyogi', BotCategory::AiCrawler],
+            ['SBIntuitionsBot', 'SBIntuitionsBot', BotCategory::AiCrawler],
+            ['Factset_spyderbot', 'Factset_spyderbot', BotCategory::AiCrawler],
 
             // Search engines.
             ['Googlebot(?:-Image|-Video|-News)?', 'Googlebot', BotCategory::Search],
@@ -165,7 +207,9 @@ final class Bots
             ['MojeekBot', 'MojeekBot', BotCategory::Search],
             ['coccocbot', 'coccocbot', BotCategory::Search],
             ['Exabot', 'Exabot', BotCategory::Search],
-            ['Daum(?:oa)?', 'Daum', BotCategory::Search],
+            // Daum's crawler, not the Daum app ("DaumApps/").
+            ['\bDaum(?:oa)?/\d', 'Daum', BotCategory::Search],
+            ['Bravebot', 'Bravebot', BotCategory::Search],
             ['ia_archiver', 'Alexa', BotCategory::Archiver],
             ['archive\.org_bot', 'Internet Archive', BotCategory::Archiver],
             ['heritrix', 'Heritrix', BotCategory::Archiver],
@@ -179,7 +223,8 @@ final class Bots
             ['Discordbot', 'Discordbot', BotCategory::Social],
             ['TelegramBot', 'TelegramBot', BotCategory::Social],
             ['WhatsApp/', 'WhatsApp', BotCategory::Social],
-            ['Pinterest(?:bot)?/', 'Pinterestbot', BotCategory::Social],
+            // Pinterestbot, not the Pinterest app ("[Pinterest/iOS]").
+            ['Pinterest(?:bot)?/\d', 'Pinterestbot', BotCategory::Social],
             ['redditbot', 'Redditbot', BotCategory::Social],
             ['Embedly', 'Embedly', BotCategory::Social],
             ['Iframely', 'Iframely', BotCategory::Social],
@@ -230,7 +275,10 @@ final class Bots
             ['FeedFetcher-Google', 'FeedFetcher-Google', BotCategory::Feed],
 
             // Headless browsers, HTTP libraries and command-line tools.
+            // Before HeadlessChrome: its rendering browser may send both.
+            ['CloudflareBrowserRenderingCrawler', 'Cloudflare Browser Rendering', BotCategory::Tool],
             ['HeadlessChrome', 'HeadlessChrome', BotCategory::Tool],
+            ['Lightpanda', 'Lightpanda', BotCategory::Tool],
             ['PhantomJS', 'PhantomJS', BotCategory::Tool],
             ['^curl/', 'curl', BotCategory::Tool],
             ['^Wget/', 'Wget', BotCategory::Tool],

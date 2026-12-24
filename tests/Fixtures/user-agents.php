@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Real User-Agent strings and what the package should make of them.
  *
  * Each entry: [User-Agent, expected]. Only the keys given are checked:
- * type, browser, browser_version, os, os_version, engine, brand, model, bot, category.
+ * type, form_factor, browser, browser_version, os, os_version, engine, brand, model, bot, category.
  * A null value asserts that nothing was detected.
  */
 
@@ -113,6 +113,21 @@ return [
     'Facebook in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/520.0.0.41.106;FBBV/765432100;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/18.6;FBSS/3;FBCR/;FBID/phone;FBLC/en_US;FBOP/80]', [
         'type' => 'phone', 'browser' => 'Facebook', 'os' => 'iOS',
     ]],
+    'Google app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/318.0.639535045 Mobile/15E148 Safari/604.1', [
+        'type' => 'phone', 'browser' => 'Google App', 'browser_version' => '318.0.639535045', 'os' => 'iOS', 'bot' => null,
+    ]],
+    'X (Twitter) in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/10.38', [
+        'type' => 'phone', 'browser' => 'Twitter', 'browser_version' => '10.38', 'os' => 'iOS',
+    ]],
+    'Threads in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Barcelona 324.0.0.29.108 (iPhone14,5; iOS 17_4; en_US; en; scale=3.00; 1170x2532; 591234567)', [
+        'type' => 'phone', 'browser' => 'Threads', 'browser_version' => '324.0.0.29.108', 'os' => 'iOS',
+    ]],
+    'Pinterest in-app on iPhone (not Pinterestbot)' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]', [
+        'type' => 'phone', 'browser' => 'Pinterest', 'os' => 'iOS', 'bot' => null,
+    ]],
+    'KakaoTalk in-app on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.2.0', [
+        'type' => 'phone', 'browser' => 'KakaoTalk', 'browser_version' => '10.2.0', 'os' => 'iOS',
+    ]],
     'iOS web view' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', [
         'type' => 'phone', 'browser' => 'iOS WebView', 'os' => 'iOS',
     ]],
@@ -187,6 +202,30 @@ return [
     'Opera Mini on Android' => ['Opera/9.80 (Android; Opera Mini/7.6.40234/191.248; U; en) Presto/2.12.423 Version/12.16', [
         'type' => 'phone', 'browser' => 'Opera Mini', 'os' => 'Android', 'engine' => 'Presto',
     ]],
+    'Pinterest in-app on Android (not Pinterestbot)' => ['Mozilla/5.0 (Linux; Android 13; SM-S911B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.193 Mobile Safari/537.36 [Pinterest/Android]', [
+        'type' => 'phone', 'browser' => 'Pinterest', 'os' => 'Android', 'brand' => 'Samsung', 'bot' => null,
+    ]],
+    'Daum app on Android (not Daum\'s crawler)' => ['Mozilla/5.0 (Linux; Android 12; SM-G991N Build/SP1A.210812.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/119.0.6045.163 Mobile Safari/537.36 DaumApps/8.1.0 DaumDevice/mobile', [
+        'type' => 'phone', 'browser' => 'Daum', 'browser_version' => '8.1.0', 'os' => 'Android', 'bot' => null,
+    ]],
+    'NAVER in-app on Android' => ['Mozilla/5.0 (Linux; Android 13; SM-S918N Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/119.0.6045.193 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.1.2)', [
+        'type' => 'phone', 'browser' => 'NAVER', 'browser_version' => '12.1.2', 'os' => 'Android',
+    ]],
+    'KakaoTalk in-app on Android' => ['Mozilla/5.0 (Linux; Android 14; SM-S921N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0.6422.165 Mobile Safari/537.36;KAKAOTALK 2410200', [
+        'type' => 'phone', 'browser' => 'KakaoTalk', 'browser_version' => '2410200', 'os' => 'Android',
+    ]],
+    'X (Twitter) in-app on Android' => ['Mozilla/5.0 (Linux; Android 13; SM-G991B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.210 Mobile Safari/537.36 TwitterAndroid', [
+        'type' => 'phone', 'browser' => 'Twitter', 'os' => 'Android',
+    ]],
+    'Threads in-app on Android' => ['Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/AP1A.240305.019.A1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.119 Mobile Safari/537.36 Barcelona 321.0.0.39.106 Android (34/14; 420dpi; 1080x2205; Google/google; Pixel 7; panther; panther; en_US; 577210397)', [
+        'type' => 'phone', 'browser' => 'Threads', 'browser_version' => '321.0.0.39.106', 'os' => 'Android', 'brand' => 'Google',
+    ]],
+    'Dalvik (an Android app, no browser) on a phone' => ['Dalvik/2.1.0 (Linux; U; Android 13; SM-A536B Build/TP1A.220624.014)', [
+        'type' => 'phone', 'browser' => null, 'os' => 'Android', 'brand' => 'Samsung', 'model' => 'SM-A536B', 'bot' => null,
+    ]],
+    'Dalvik on a tablet' => ['Dalvik/2.1.0 (Linux; U; Android 13; SM-X710 Build/TP1A.220624.014)', [
+        'type' => 'tablet', 'browser' => null, 'os' => 'Android', 'model' => 'SM-X710',
+    ]],
     'WeChat on Android' => ['Mozilla/5.0 (Linux; Android 13; V2227A Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/107.0.5304.141 Mobile Safari/537.36 XWEB/5235 MMWEBSDK/20230805 MMWEBID/2563 MicroMessenger/8.0.42.2460(0x28002A35) WeChat/arm64 Weixin NetType/WIFI Language/zh_CN ABI/arm64', [
         'type' => 'phone', 'browser' => 'WeChat', 'brand' => 'vivo',
     ]],
@@ -258,22 +297,34 @@ return [
 
     // --- Search engines -------------------------------------------------------
     'Googlebot' => ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', [
-        'type' => 'bot', 'bot' => 'Googlebot', 'category' => 'search',
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'Googlebot', 'category' => 'search',
     ]],
     'Googlebot smartphone' => ['Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.54 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', [
-        'type' => 'bot', 'bot' => 'Googlebot', 'category' => 'search', 'brand' => null, 'model' => null,
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Googlebot', 'category' => 'search', 'brand' => null, 'model' => null,
+    ]],
+    'AdsBot-Google-Mobile' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 14_7_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1.2 Mobile/15E148 Safari/604.1 (compatible; AdsBot-Google-Mobile; +http://www.google.com/mobile/adsbot.html)', [
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'AdsBot-Google', 'category' => 'search', 'os' => 'iOS',
     ]],
     'Bingbot' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36', [
-        'type' => 'bot', 'bot' => 'Bingbot', 'category' => 'search',
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'Bingbot', 'category' => 'search',
     ]],
     'DuckDuckBot' => ['DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)', [
         'type' => 'bot', 'bot' => 'DuckDuckBot', 'category' => 'search',
     ]],
     'Applebot' => ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)', [
-        'type' => 'bot', 'bot' => 'Applebot', 'category' => 'search',
+        'type' => 'bot', 'form_factor' => 'desktop', 'bot' => 'Applebot', 'category' => 'search',
+    ]],
+    'Applebot (iPhone)' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 (Applebot/0.1; +http://www.apple.com/go/applebot)', [
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Applebot', 'category' => 'search', 'brand' => null, 'model' => null,
     ]],
     'YandexBot' => ['Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)', [
         'type' => 'bot', 'bot' => 'YandexBot', 'category' => 'search',
+    ]],
+    'Daum crawler' => ['Mozilla/5.0 (compatible; Daum/4.1; +http://cs.daum.net/faq/15/4118.html?faqId=28966)', [
+        'type' => 'bot', 'bot' => 'Daum', 'category' => 'search',
+    ]],
+    'Daumoa' => ['Mozilla/5.0 (compatible; MSIE or Firefox mutant; not on Windows server;) Daumoa/4.0', [
+        'type' => 'bot', 'bot' => 'Daum', 'category' => 'search',
     ]],
     'Baiduspider' => ['Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)', [
         'type' => 'bot', 'bot' => 'Baiduspider',
@@ -281,7 +332,7 @@ return [
 
     // --- AI -------------------------------------------------------------------
     'GPTBot' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.3; +https://openai.com/gptbot)', [
-        'type' => 'bot', 'bot' => 'GPTBot', 'category' => 'ai-crawler',
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'GPTBot', 'category' => 'ai-crawler',
     ]],
     'ChatGPT-User' => ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot', [
         'type' => 'bot', 'bot' => 'ChatGPT-User', 'category' => 'ai-assistant',
@@ -308,7 +359,7 @@ return [
         'type' => 'bot', 'bot' => 'Google-Extended', 'category' => 'ai-crawler',
     ]],
     'Bytespider' => ['Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)', [
-        'type' => 'bot', 'bot' => 'Bytespider', 'category' => 'ai-crawler',
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Bytespider', 'category' => 'ai-crawler',
     ]],
     'CCBot' => ['CCBot/2.0 (https://commoncrawl.org/faq/)', [
         'type' => 'bot', 'bot' => 'CCBot', 'category' => 'ai-crawler',
@@ -387,6 +438,12 @@ return [
     ]],
 
     // --- Link previews, SEO, monitoring, tools ------------------------------
+    'Pinterestbot' => ['Mozilla/5.0 (compatible; Pinterestbot/1.0; +http://www.pinterest.com/bot.html)', [
+        'type' => 'bot', 'bot' => 'Pinterestbot', 'category' => 'social',
+    ]],
+    'Pinterest (older crawler)' => ['Pinterest/0.2 (+http://www.pinterest.com/bot.html)', [
+        'type' => 'bot', 'bot' => 'Pinterestbot', 'category' => 'social',
+    ]],
     'facebookexternalhit' => ['facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', [
         'type' => 'bot', 'bot' => 'Facebook', 'category' => 'social',
     ]],
@@ -415,16 +472,19 @@ return [
         'type' => 'bot', 'bot' => 'UptimeRobot', 'category' => 'monitoring',
     ]],
     'Lighthouse' => ['Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse', [
-        'type' => 'bot', 'bot' => 'Lighthouse', 'category' => 'monitoring',
+        'type' => 'bot', 'form_factor' => 'phone', 'bot' => 'Lighthouse', 'category' => 'monitoring',
+    ]],
+    'Lighthouse (desktop)' => ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Chrome-Lighthouse', [
+        'type' => 'bot', 'form_factor' => 'desktop', 'bot' => 'Lighthouse', 'category' => 'monitoring',
     ]],
     'Feedly' => ['Feedly/1.0 (+http://www.feedly.com/fetcher.html; 12 subscribers; like FeedFetcher-Google)', [
         'type' => 'bot', 'bot' => 'Feedly', 'category' => 'feed',
     ]],
     'Headless Chrome' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.0.0 Safari/537.36', [
-        'type' => 'bot', 'bot' => 'HeadlessChrome', 'category' => 'tool', 'browser' => 'Headless Chrome',
+        'type' => 'bot', 'form_factor' => 'desktop', 'bot' => 'HeadlessChrome', 'category' => 'tool', 'browser' => 'Headless Chrome',
     ]],
     'curl' => ['curl/8.14.1', [
-        'type' => 'bot', 'bot' => 'curl', 'category' => 'tool', 'browser' => null,
+        'type' => 'bot', 'form_factor' => 'unknown', 'bot' => 'curl', 'category' => 'tool', 'browser' => null,
     ]],
     'python-requests' => ['python-requests/2.32.3', [
         'type' => 'bot', 'bot' => 'python-requests', 'category' => 'tool',
@@ -442,6 +502,9 @@ return [
     ]],
     'Garbage' => ['FAKE', [
         'type' => 'unknown', 'browser' => null, 'os' => null,
+    ]],
+    'ROBOT-X1 phone is not a bot' => ['Mozilla/5.0 (Linux; Android 11; ROBOT-X1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', [
+        'type' => 'phone', 'bot' => null, 'model' => 'ROBOT-X1', 'browser' => 'Chrome',
     ]],
     'CUBOT phone is not a bot' => ['Mozilla/5.0 (Linux; Android 11; CUBOT X50) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', [
         'type' => 'phone', 'bot' => null,

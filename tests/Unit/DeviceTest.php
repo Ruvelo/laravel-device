@@ -77,6 +77,48 @@ final class DeviceTest extends TestCase
         $this->assertSame('AI crawler', BotCategory::AiCrawler->label());
     }
 
+    public function test_bots_keep_the_form_factor_their_user_agent_describes(): void
+    {
+        $smartphone = Device::fromUserAgent(UserAgents::GOOGLEBOT_SMARTPHONE);
+
+        $this->assertSame(DeviceType::Bot, $smartphone->type);
+        $this->assertFalse($smartphone->isMobile());
+        $this->assertSame(DeviceType::Phone, $smartphone->formFactor());
+        $this->assertSame(DeviceType::Unknown, Device::fromUserAgent(UserAgents::GOOGLEBOT)->formFactor());
+        $this->assertSame(DeviceType::Tablet, Device::fromUserAgent(UserAgents::IPAD)->formFactor());
+
+        $this->assertSame('phone', $smartphone->toArray()['bot']['form_factor'] ?? null);
+        $this->assertArrayNotHasKey('form_factor', (array) Device::fromUserAgent(UserAgents::GPTBOT)->toArray()['bot']);
+        $this->assertSame(DeviceType::Phone, Device::fromArray($smartphone->toArray())?->formFactor());
+    }
+
+    public function test_a_bot_word_in_a_phone_model_is_not_a_bot_but_a_bot_on_that_phone_is(): void
+    {
+        $phone = 'Mozilla/5.0 (Linux; Android 11; ROBOT-X1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
+        $this->assertFalse(Device::fromUserAgent($phone)->isBot);
+        $this->assertSame('ExampleCrawler', Device::fromUserAgent($phone.' (compatible; ExampleCrawler/1.0)')->botName);
+        $this->assertSame('SomeRobot', Device::fromUserAgent('Mozilla/5.0 (compatible; SomeRobot/2.1)')->botName);
+    }
+
+    public function test_ai_bots_added_in_december_2026(): void
+    {
+        $cases = [
+            'Mozilla/5.0 (compatible; DeepSeekBot/1.0; +https://www.deepseek.com)' => ['DeepSeekBot', BotCategory::AiCrawler],
+            'Mozilla/5.0 (compatible; KimiBot/1.0; +https://www.kimi.ai/policies/kimi-crawlers)' => ['KimiBot', BotCategory::AiCrawler],
+            'Mozilla/5.0 (compatible; Kimi-SearchBot/1.0)' => ['Kimi-SearchBot', BotCategory::AiSearch],
+            'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Kimi-User/1.0)' => ['Kimi-User', BotCategory::AiAssistant],
+            'Mozilla/5.0 (compatible; GoogleAgent-URLContext)' => ['GoogleAgent-URLContext', BotCategory::AiAssistant],
+            'Mozilla/5.0 (compatible; Bravebot/1.0; +https://search.brave.com/help/brave-search-crawler)' => ['Bravebot', BotCategory::Search],
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 CloudflareBrowserRenderingCrawler/1.0' => ['Cloudflare Browser Rendering', BotCategory::Tool],
+        ];
+        foreach ($cases as $ua => [$name, $category]) {
+            $device = Device::fromUserAgent($ua);
+            $this->assertSame($name, $device->botName, $ua);
+            $this->assertSame($category, $device->botCategory, $ua);
+        }
+    }
+
     public function test_languages_come_from_accept_language(): void
     {
         $device = Device::fromUserAgent(UserAgents::SAFARI_MAC, ['Accept-Language' => 'fr-BE, fr;q=0.9, en;q=0.7, *;q=0.5, de;q=0']);
@@ -127,7 +169,7 @@ final class DeviceTest extends TestCase
 
     public function test_from_array_round_trips(): void
     {
-        foreach ([UserAgents::IPHONE, UserAgents::GPTBOT, UserAgents::SAFARI_MAC, ''] as $ua) {
+        foreach ([UserAgents::IPHONE, UserAgents::GPTBOT, UserAgents::GOOGLEBOT_SMARTPHONE, UserAgents::SAFARI_MAC, ''] as $ua) {
             $device = Device::fromUserAgent($ua, ['Accept-Language' => 'nl']);
 
             $this->assertEquals($device, Device::fromArray($device->toArray()));

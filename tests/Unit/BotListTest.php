@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device\Tests\Unit;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ruvelo\Device\BotCategory;
 use Ruvelo\Device\Detection\BotList;
@@ -56,6 +58,37 @@ final class BotListTest extends TestCase
         $this->assertSame(0, $list->skipped);
     }
 
+    public function test_compiled_matching_gives_what_one_rule_at_a_time_does(): void
+    {
+        $list = BotList::builtIn();
+        $userAgents = array_column(require __DIR__.'/../Fixtures/user-agents.php', 0);
+
+        // A later rule matching earlier in the string must not win over an earlier rule.
+        $userAgents[] = 'Feedly/1.0 (+http://www.feedly.com/fetcher.html; like FeedFetcher-Google)';
+        $userAgents[] = 'Twitterbot/1.0 facebookexternalhit/1.1';
+        $userAgents[] = 'curl/8.5.0 Googlebot/2.1';
+        $userAgents[] = "Mozilla/5.0\nGPTBot/1.3";
+
+        foreach ($userAgents as $userAgent) {
+            $this->assertSame(self::oneAtATime($list, $userAgent), $list->match($userAgent), $userAgent);
+        }
+    }
+
+    public function test_patterns_that_cannot_share_a_regex_still_match_in_order(): void
+    {
+        $list = new BotList('2026.12.24', [
+            ['(?<name>Alpha)', 'Alpha', BotCategory::Other],
+            ['(?<name>Beta)', 'Beta', BotCategory::Other], // the same group name: the chunk can't compile
+            ['(Ga)mma\\1', 'Gamma', BotCategory::Other],  // a backreference
+            ['Delta', 'Delta', BotCategory::Other],
+        ]);
+
+        $this->assertSame('Beta', $list->match('Beta Delta')['name'] ?? null);
+        $this->assertSame('Gamma', $list->match('Delta GammaGa')['name'] ?? null);
+        $this->assertSame('Delta', $list->match('Delta Gamma')['name'] ?? null);
+        $this->assertNull($list->match('Epsilon'));
+    }
+
     public function test_the_built_in_list_is_used_without_a_download(): void
     {
         $this->assertSame('built-in', BotList::active()->source);
@@ -75,6 +108,51 @@ final class BotListTest extends TestCase
         BotList::flush();
 
         $this->assertSame('built-in', BotList::active()->source);
+    }
+
+    public function test_a_stored_list_that_takes_people_for_bots_is_refused_when_loaded(): void
+    {
+        Log::spy();
+
+        // Passes the download canaries of 1.2, but would make Instagram's in-app browser a bot.
+        $data = BotList::builtIn()->toArray();
+        $data['version'] = '2999.01.01';
+        array_unshift($data['rules'], ['pattern' => 'Instagram', 'name' => 'Instagram', 'category' => 'social']);
+        $this->store((string) json_encode($data));
+
+        $this->assertSame('built-in', BotList::active()->source);
+        $this->assertFalse(Device::fromUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0.0.37.75 (iPhone15,3; iOS 18_6; en_US; en; scale=3.00; 1290x2796; 789654321)')->isBot);
+        $this->assertStringContainsString('Instagram', (string) BotList::refusal());
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => str_contains($message, 'not using the stored bot list'));
+
+        // Once a day, not on every request.
+        BotList::flush();
+        BotList::active();
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_a_stored_list_is_checked_once_per_content_where_there_is_a_cache(): void
+    {
+        $json = $this->withExtraRule('2999.01.01');
+        $this->store($json);
+
+        $this->assertSame('2999.01.01', BotList::active()->version);
+        $this->assertTrue(Cache::get('device:bot-list-checked:'.Detector::RULES_VERSION.':'.hash('xxh128', $json)));
+    }
+
+    public function test_an_older_stored_list_is_not_checked_or_reported(): void
+    {
+        Log::spy();
+
+        $data = BotList::builtIn()->toArray();
+        $data['version'] = '2000.01.01';
+        array_unshift($data['rules'], ['pattern' => 'Instagram', 'name' => 'Instagram', 'category' => 'social']);
+        $this->store((string) json_encode($data));
+
+        $this->assertSame('built-in', BotList::active()->source);
+        $this->assertNull(BotList::refusal());
+        Log::shouldNotHaveReceived('warning');
     }
 
     public function test_a_broken_file_falls_back_to_the_built_in_list(): void
@@ -137,6 +215,7 @@ final class BotListTest extends TestCase
         yield 'no name' => [['rules' => [['pattern' => 'x', 'name' => '', 'category' => 'other']]], 'invalid name'];
         yield 'Googlebot missing' => [['rules' => [['pattern' => 'GPTBot', 'name' => 'GPTBot', 'category' => 'ai-crawler']]], 'Googlebot'];
         yield 'everything is a bot' => [['rules' => [['pattern' => 'Mozilla', 'name' => 'Mozilla', 'category' => 'search']]], 'instead of'];
+        yield 'an in-app browser is a bot' => [['rules' => [['pattern' => 'Pinterest/', 'name' => 'Pinterestbot', 'category' => 'social'], ...BotList::builtIn()->toArray()['rules']]], '[Pinterest/iOS]'];
     }
 
     public function test_oversized_and_non_json_files_are_refused(): void
@@ -159,5 +238,17 @@ final class BotListTest extends TestCase
     {
         file_put_contents($this->directory.'/bots.json', $json);
         BotList::flush();
+    }
+
+    /** @return array{name: string, category: BotCategory, token: string}|null */
+    private static function oneAtATime(BotList $list, string $userAgent): ?array
+    {
+        foreach ($list->rules as [$pattern, $name, $category]) {
+            if (preg_match('~'.$pattern.'~i', $userAgent, $match)) {
+                return ['name' => $name, 'category' => $category, 'token' => rtrim($match[0], '/ ')];
+            }
+        }
+
+        return null;
     }
 }

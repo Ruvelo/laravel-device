@@ -139,6 +139,21 @@ final class UpdateBotListCommandTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_status_says_when_the_stored_list_is_refused(): void
+    {
+        $data = BotList::builtIn()->toArray();
+        $data['version'] = '2999.01.01';
+        array_unshift($data['rules'], ['pattern' => 'SamsungBrowser', 'name' => 'Oops', 'category' => 'other']);
+        File::ensureDirectoryExists($this->directory);
+        file_put_contents($this->directory.'/bots.json', json_encode($data));
+        BotList::flush();
+
+        $this->artisan('device:update --status')
+            ->expectsOutputToContain('refused')
+            ->expectsOutputToContain('SamsungBrowser')
+            ->assertSuccessful();
+    }
+
     private function newerList(): string
     {
         $data = BotList::builtIn()->toArray();

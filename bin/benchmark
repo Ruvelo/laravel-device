@@ -1,0 +1,72 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Times detection on the User-Agents in tests/Fixtures/user-agents.php.
+ * Not part of the test suite or CI: numbers depend on the machine.
+ *
+ *     php bin/benchmark            each figure is the best of 5 runs
+ *     php bin/benchmark --runs=20
+ */
+
+declare(strict_types=1);
+
+use Ruvelo\Device\Agent;
+use Ruvelo\Device\Detection\Bots;
+use Ruvelo\Device\Detection\Parser;
+use Ruvelo\Device\Detector;
+
+require __DIR__.'/../vendor/autoload.php';
+
+$runs = 5;
+foreach ($argv as $argument) {
+    if (preg_match('/^--runs=(\d+)$/', $argument, $match)) {
+        $runs = max(1, (int) $match[1]);
+    }
+}
+
+/** @var array<string, array{0: string, 1: array<string, mixed>}> $fixtures */
+$fixtures = require __DIR__.'/../tests/Fixtures/user-agents.php';
+$all = array_values(array_filter(array_column($fixtures, 0), fn (string $ua) => $ua !== ''));
+$humans = array_values(array_filter($all, fn (string $ua) => Bots::match($ua) === null));
+$bots = array_values(array_diff($all, $humans));
+
+/** Microseconds per call: the best of $runs runs over every User-Agent. */
+$time = function (array $userAgents, callable $call) use ($runs): float {
+    $best = INF;
+
+    for ($run = 0; $run < $runs; $run++) {
+        $start = hrtime(true);
+        foreach ($userAgents as $userAgent) {
+            $call($userAgent);
+        }
+        $best = min($best, (hrtime(true) - $start) / 1000 / count($userAgents));
+    }
+
+    return $best;
+};
+
+$parser = new Parser;
+$parser->parse($all[0]);
+
+$rows = [
+    ['Bots::match(), people', $time($humans, fn (string $ua) => Bots::match($ua))],
+    ['Bots::match(), bots', $time($bots, fn (string $ua) => Bots::match($ua))],
+    ['Parser::parse(), a new User-Agent', $time($all, fn (string $ua) => $parser->parse($ua))],
+    ['Detector, an answer it remembers', (function () use ($all, $time): float {
+        $detector = new Detector;
+        array_map($detector->fromUserAgent(...), $all);
+
+        return $time($all, fn (string $ua) => $detector->fromUserAgent($ua));
+    })()],
+    ['Agent::device(), same User-Agent again', (function () use ($all, $time): float {
+        array_map(fn (string $ua) => (new Agent([], $ua))->device(), $all);
+
+        return $time($all, fn (string $ua) => (new Agent([], $ua))->device());
+    })()],
+];
+
+printf("PHP %s, PCRE JIT %s, %d User-Agents (%d people, %d bots), best of %d runs\n\n", PHP_VERSION, ini_get('pcre.jit') ? 'on' : 'off', count($all), count($humans), count($bots), $runs);
+foreach ($rows as [$label, $microseconds]) {
+    printf("  %-40s %8.1f µs\n", $label, $microseconds);
+}
