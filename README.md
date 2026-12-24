@@ -452,6 +452,8 @@ How much of your traffic is people, and how much is search engines, AI crawlers 
 DEVICE_INSIGHTS=true
 ```
 
+For traffic you've already served, `php artisan device:analyze /var/log/nginx/access.log` gives the same split from an access log, without turning anything on.
+
 | Bucket | Counts |
 |---|---|
 | `human` | Browsers that aren't bots |
@@ -610,6 +612,7 @@ For bots, `bot` is `{"name": "GPTBot", "category": "ai-crawler"}`, with `"form_f
 | `device:robots` | Prints robots.txt rules from the `ai` config; `--llms` for the llms.txt stub, `--write` (and `--force`, `--path=`) to write the file |
 | `device:report {--days=7} {--json}` | Prints the Insights counters, one row per day |
 | `device:update {--url=} {--force} {--status} {--reset}` | Downloads, checks and stores the latest bot list |
+| `device:analyze <log> {--format=combined} {--top=10} {--json}` | Reads an access log (nginx's or Apache's combined format, gzipped or not; `--format=user-agents` for one User-Agent per line) and shows how much of it is people, search engines, AI crawlers and other bots, the top AI crawlers, bots, browsers and systems. Memory stays the same however long the log. Claimed bots are checked against the IP ranges `device:sync-bot-ranges` saved, if any; never by DNS, so it makes no network calls |
 | `device:explain "<user-agent>" {--hint=*} {--json}` | Shows what a User-Agent is detected as and why: the bot rule, its category and operator, the browser and system rules, the Client Hints used or ignored, and what decided the device type. `--hint=` adds a request header, as `Name=value` (`--hint='Sec-CH-UA-Mobile=?0'`). `Detector::explain()` returns the same, for code; the wording of the steps may change between releases |
 | `device:migrate {--dry-run} {--force} {--path=*}` | Moves the app from jenssegers/agent: rewrites class names, removes the old provider, points out what to check. Also `vendor/bin/device-migrate`, which runs without booting Laravel |
 
