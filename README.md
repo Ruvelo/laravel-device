@@ -618,14 +618,37 @@ Detection changes nothing, so there are no events. Exceptions implement `Ruvelo\
 
 ### In your tests
 
-`Ruvelo\Device\Testing\UserAgents` holds real, current User-Agents, so you don't have to collect them:
+`Ruvelo\Device\Testing\UserAgents` holds real, current User-Agents, so you don't have to collect them: browsers (`CHROME_WINDOWS`, `CHROME_MAC`, `EDGE_WINDOWS`, `FIREFOX_WINDOWS`, `FIREFOX_LINUX`, `SAFARI_MAC`), phones and tablets (`IPHONE`, `CHROME_IPHONE`, `INSTAGRAM_IPHONE`, `IPAD`, `CHROME_ANDROID`, `FIREFOX_ANDROID`, `SAMSUNG_GALAXY`, `ANDROID_TABLET`), `SMART_TV`, `PLAYSTATION`, and bots (`GOOGLEBOT`, `GOOGLEBOT_SMARTPHONE`, `BINGBOT`, `APPLEBOT`, `GPTBOT`, `CHATGPT_USER`, `OAI_SEARCHBOT`, `CLAUDEBOT`, `CLAUDE_USER`, `PERPLEXITYBOT`, `FACEBOOK_PREVIEW`, `HEADLESS_CHROME`, `CURL`). `UserAgents::bot('GPTBot')` gives one by bot name.
+
+The `InteractsWithDevice` trait makes the next requests come from one of them:
 
 ```php
+use Ruvelo\Device\Testing\InteractsWithDevice;
 use Ruvelo\Device\Testing\UserAgents;
 
-$this->withHeader('User-Agent', UserAgents::IPHONE)->get('/')->assertSee('Get the app');
-$this->withHeader('User-Agent', UserAgents::GPTBOT)->get('/articles/1')->assertForbidden();
+class HomeTest extends TestCase
+{
+    use InteractsWithDevice;
+
+    public function test_phones_get_the_app_banner(): void
+    {
+        $this->asDevice(UserAgents::IPHONE)->get('/')->assertSee('Get the app');
+    }
+
+    public function test_training_crawlers_are_blocked(): void
+    {
+        $this->asBot('GPTBot')->get('/articles/1')->assertForbidden();
+    }
+
+    public function test_android_tablets(): void
+    {
+        // Client Hints, or any other header, as the second argument.
+        $this->asDevice(UserAgents::CHROME_ANDROID, ['Sec-CH-UA-Mobile' => '?0'])->get('/')->assertSee('tablet layout');
+    }
+}
 ```
+
+The headers go on every later request in the test, and on the current request too, so `Device::fromRequest()` and the `Agent` facade answer for that device in code you call directly. `asBot()` throws for a name it has no User-Agent for; pass a real one to `asDevice()` then.
 
 For bot verification, swap the DNS resolver so no test touches the network, and fake the operators' files with `Http::fake()` before running `device:sync-bot-ranges`:
 

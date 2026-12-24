@@ -30,6 +30,7 @@ $device->languages;                         // ['fr-be', 'fr', 'en'] from Accept
 
 - Parse a stored string with `Device::fromUserAgent($ua, $headers = [])`; headers may be `['Sec-CH-UA' => ...]` or `$_SERVER` style.
 - `$device->isDesktop()` is false for TVs, consoles, bots and unknown devices; check `$device->type` when that matters.
+- A bot's `type` is always `DeviceType::Bot`; `$device->formFactor()` says which device it imitates (`Phone` for Googlebot Smartphone). Serve crawlers the mobile page with `$device->formFactor()->isMobile()`.
 - `$device->mightBeIpad` is true for Safari on a "Mac": iPads ask for desktop sites with a Mac User-Agent. Put `@detectIpad` in the layout's `<head>` so later requests from iPads are recognised (it sets the `device_ipad` cookie, which the package excludes from cookie encryption).
 - To block or allow AI crawlers, branch on `$device->botCategory` (training crawlers are `BotCategory::AiCrawler`; fetches made for a person are `BotCategory::AiAssistant`), not on the bot's name.
 - To block, allow or throttle bots site-wide, configure `device.ai` (policies per category or bot name) and use the `device.ai` middleware; generate the matching robots.txt with `php artisan device:robots`. Don't write your own User-Agent blocklist.
@@ -62,14 +63,16 @@ Change `Jenssegers\Agent\Agent` to `Ruvelo\Device\Agent` (and the facade to `Ruv
 
 ### Tests
 
-Use the real strings in `Ruvelo\Device\Testing\UserAgents` rather than inventing User-Agents:
+Use the real strings in `Ruvelo\Device\Testing\UserAgents` rather than inventing User-Agents, and the `Ruvelo\Device\Testing\InteractsWithDevice` trait in feature tests:
 
 @verbatim
 <code-snippet name="Pretend to be a phone" lang="php">
+use Ruvelo\Device\Testing\InteractsWithDevice;
 use Ruvelo\Device\Testing\UserAgents;
 
-$this->withHeader('User-Agent', UserAgents::IPHONE)->get('/')->assertSee('Get the app');
-$this->withHeader('User-Agent', UserAgents::GPTBOT)->get('/')->assertForbidden();
+$this->asDevice(UserAgents::IPHONE)->get('/')->assertSee('Get the app');
+$this->asBot('GPTBot')->get('/')->assertForbidden();
+$this->asDevice(UserAgents::CHROME_ANDROID, ['Sec-CH-UA-Mobile' => '?0'])->get('/');   // with Client Hints
 </code-snippet>
 @endverbatim
 
