@@ -8,8 +8,8 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Compilers\BladeCompiler;
 use Ruvelo\Device\Http\Middleware\RequestClientHints;
 use Ruvelo\Device\Http\Middleware\ShareDevice;
 use Ruvelo\Device\View\IpadScript;
@@ -71,23 +71,24 @@ final class DeviceServiceProvider extends ServiceProvider
             EncryptCookies::except($cookie);
         }
 
+        // Only once Blade is in use: an API or queue worker never pays for it.
         if ($config->get('device.blade_directives', true)) {
-            $this->registerBladeDirectives();
+            $this->callAfterResolving('blade.compiler', $this->registerBladeDirectives(...));
         }
     }
 
-    private function registerBladeDirectives(): void
+    private function registerBladeDirectives(BladeCompiler $blade): void
     {
         $current = fn (): Device => $this->app->make(Detector::class)->fromRequest($this->app->make('request'));
 
-        Blade::if('mobile', fn (): bool => $current()->isMobile());
-        Blade::if('phone', fn (): bool => $current()->isPhone());
-        Blade::if('tablet', fn (): bool => $current()->isTablet());
-        Blade::if('desktop', fn (): bool => $current()->isDesktop());
-        Blade::if('bot', fn (): bool => $current()->isBot);
-        Blade::if('device', fn (DeviceType|string ...$types): bool => $current()->is(...$types));
+        $blade->if('mobile', fn (): bool => $current()->isMobile());
+        $blade->if('phone', fn (): bool => $current()->isPhone());
+        $blade->if('tablet', fn (): bool => $current()->isTablet());
+        $blade->if('desktop', fn (): bool => $current()->isDesktop());
+        $blade->if('bot', fn (): bool => $current()->isBot);
+        $blade->if('device', fn (DeviceType|string ...$types): bool => $current()->is(...$types));
 
-        Blade::directive('detectIpad', fn (): string => '<?php echo '.IpadScript::class.'::render(config(\'device.ipad_cookie\')); ?>');
+        $blade->directive('detectIpad', fn (): string => '<?php echo '.IpadScript::class.'::render(config(\'device.ipad_cookie\')); ?>');
     }
 
     private static function ipadCookie(mixed $value): ?string

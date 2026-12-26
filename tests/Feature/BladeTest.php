@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Ruvelo\Device\Tests\Feature;
 
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Vite;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
 use Ruvelo\Device\Testing\UserAgents;
 use Ruvelo\Device\Tests\TestCase;
 use Ruvelo\Device\View\IpadScript;
@@ -114,5 +116,23 @@ final class BladeTest extends TestCase
         foreach (['mobile', 'endmobile', 'phone', 'tablet', 'desktop', 'bot', 'unlessbot', 'device', 'enddevice', 'detectIpad'] as $directive) {
             $this->assertArrayHasKey($directive, Blade::getCustomDirectives(), $directive);
         }
+    }
+
+    public function test_directives_wait_until_blade_is_used(): void
+    {
+        $this->assertFalse($this->app->resolved('blade.compiler'));
+
+        $this->assertArrayHasKey('mobile', $this->app->make('blade.compiler')->getCustomDirectives());
+    }
+
+    #[DefineEnvironment('withoutDirectives')]
+    public function test_directives_can_be_turned_off(): void
+    {
+        $this->assertArrayNotHasKey('mobile', Blade::getCustomDirectives());
+    }
+
+    protected function withoutDirectives(Application $app): void
+    {
+        $app['config']->set('device.blade_directives', false);
     }
 }

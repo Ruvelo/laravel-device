@@ -185,6 +185,20 @@ final class BotVerificationTest extends TestCase
         $this->assertCount(2, $dns->lookups);
     }
 
+    public function test_dns_misses_are_cached_too(): void
+    {
+        // A slow resolver is paid once per IP a day, even when there is no answer.
+        config()->set('device.bots.verification.dns', true);
+        $dns = $this->fakeDns(new FakeDns);
+
+        $this->assertFalse($this->bot(UserAgents::BINGBOT, '203.0.113.9')->isVerified());
+
+        $this->app->forgetInstance(BotVerifier::class);
+        $this->assertFalse($this->bot(UserAgents::BINGBOT, '203.0.113.9')->isVerified());
+
+        $this->assertSame(['PTR 203.0.113.9'], $dns->lookups);
+    }
+
     public function test_dns_only_operators_are_unknown_while_dns_is_off(): void
     {
         $yandex = 'Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)';

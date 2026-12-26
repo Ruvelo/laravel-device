@@ -76,4 +76,4 @@ $this->asDevice(UserAgents::CHROME_ANDROID, ['Sec-CH-UA-Mobile' => '?0'])->get('
 </code-snippet>
 @endverbatim
 
-Config (`config/device.php`, publish with `--tag=device-config`): `client_hints.read`, `client_hints.send`, `client_hints.request`, `client_hints.critical`, `insights.*`, `bot_list.*`, `bots.verification.*`, `ai.*`, `cache.store`, `cache.ttl`, `ipad_cookie`, `max_length`, `blade_directives`, `request_macro`. Exceptions implement `Ruvelo\Device\Exceptions\DeviceException`.
+Config (`config/device.php`, publish with `--tag=device-config`): `client_hints.read`, `client_hints.send`, `client_hints.request`, `client_hints.critical`, `insights.*`, `bot_list.*`, `bots.verification.*`, `ai.*`, `cache.store`, `cache.ttl`, `ipad_cookie`, `max_length`, `blade_directives`, `request_macro`. The Pulse card's text is translatable (`--tag=device-lang`, `device::pulse`). Exceptions implement `Ruvelo\Device\Exceptions\DeviceException`.

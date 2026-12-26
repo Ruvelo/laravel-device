@@ -28,7 +28,32 @@ final class InsightsCard extends Card
             'report' => $report,
             'days' => $days,
             'enabled' => $insights->enabled(),
-            'labels' => array_map(Insights::label(...), array_combine(array_keys($report->totals()), array_keys($report->totals()))),
+            'labels' => array_map(self::label(...), array_combine(array_keys($report->totals()), array_keys($report->totals()))),
         ]);
+    }
+
+    /**
+     * Insights::label(), through the translator: "Search engine (verified)".
+     */
+    public static function label(string $bucket): string
+    {
+        if ($bucket === Insights::HUMAN || $bucket === Insights::UNKNOWN) {
+            return (string) __($bucket === Insights::HUMAN ? 'device::pulse.humans' : 'device::pulse.unknown');
+        }
+
+        $category = Insights::category($bucket);
+
+        if ($category === null) {
+            return Insights::label($bucket);
+        }
+
+        $label = (string) __('device::pulse.categories.'.$category->value);
+        $state = explode(':', $bucket)[2] ?? null;
+
+        return match ($state) {
+            null => $label,
+            'verified', 'unverified' => (string) __('device::pulse.'.$state, ['label' => $label]),
+            default => "{$label} ({$state})",
+        };
     }
 }
