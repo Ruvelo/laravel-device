@@ -7,6 +7,10 @@ namespace Ruvelo\Device\Bots;
 /**
  * DNS through PHP's own resolver (the system's). Lookups block, which is why
  * DNS verification is off unless you turn it on, and results are cached.
+ *
+ * PHP gives these calls no timeout: they wait as long as the system resolver
+ * does (resolv.conf's "timeout" and "attempts", 5 seconds and 2 tries with
+ * glibc's defaults). Shorten those, or bind a DnsResolver of your own.
  */
 final class SystemDnsResolver implements DnsResolver
 {

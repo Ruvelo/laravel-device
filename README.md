@@ -23,6 +23,8 @@
 
 Tells you what's on the other end of a request: the device, browser, operating system, and whether it's a bot.
 
+Built to [the Ruvelo Five](https://ruvelo.github.io/#five): compact, correct, clear, complete, customisable.
+
 ## Quick start
 
 ```
@@ -227,7 +229,7 @@ Every public method of jenssegers/agent and of the Mobile Detect 2 class it exte
 @device('tv', 'console') <p>Use your remote: arrows and OK.</p> @enddevice
 ```
 
-`@mobile` means phones and tablets, as in jenssegers/agent; use `@phone` for phones only. Every directive has `@else…`, `@unless…` and `@end…` forms. To use `$device` in every view, add the `device.share` middleware (`device.share:visitor` names the variable `$visitor`).
+`@mobile` means phones and tablets, as in jenssegers/agent; use `@phone` for phones only. Every directive has `@else…`, `@unless…` and `@end…` forms. To use `$device` in every view, add the `device.share` middleware (`device.share:visitor` names the variable `$visitor`). The directives are registered when Blade is first used, so an API or a queue worker that never renders a view doesn't pay for them; `blade_directives => false` leaves them out.
 
 ## iPads
 
@@ -348,7 +350,8 @@ $bot->verification()->toArray(); // ['status' => 'verified', 'method' => 'ip-ran
 How it works:
 
 - `php artisan device:sync-bot-ranges` downloads the IP range files operators publish and stores them in one PHP file (`storage/app/device-bot-ranges.php`), so a check is an in-memory CIDR match, IPv4 and IPv6. Schedule it weekly. A file that fails to download keeps its previous ranges, and the command exits non-zero so the scheduler can tell you. `--only=Google --only=GPTBot` syncs some sources.
-- During a request nothing touches the network, unless you set `bots.verification.dns` to `true`. Then an IP not in the ranges, or an operator verified by DNS only (Yandex), is checked by reverse DNS, a domain check and a forward lookup back to the same IP. Answers are cached for a day.
+- During a request nothing touches the network, unless you set `bots.verification.dns` to `true`. Then an IP not in the ranges, or an operator verified by DNS only (Yandex), is checked by reverse DNS, a domain check and a forward lookup back to the same IP. Answers are cached for a day, misses included.
+- **DNS lookups have no timeout of their own.** PHP's `gethostbyaddr()` and `dns_get_record()` wait as long as the system resolver does: with glibc's defaults, up to 5 seconds per nameserver and try, so a slow or unreachable DNS server can hold a request for 10 seconds or more, once per uncached IP. Insights checks after the response is sent, but `isVerified()` and per-bot throttling check during the request. If you turn DNS on, use a nearby caching resolver (systemd-resolved, dnsmasq, unbound), shorten the resolver's wait with `options timeout:1 attempts:1` in `/etc/resolv.conf` (or `RES_OPTIONS="timeout:1 attempts:1"` in PHP-FPM's environment), or bind your own `Ruvelo\Device\Bots\DnsResolver` with a timeout. The IP ranges need no DNS at all.
 - `null` is deliberate. Meta, for instance, documents its crawlers' User-Agents but no IP list or hostname, so a Meta crawler can't be verified either way. Before the first sync, everything is `null` too, so nothing gets blocked by accident.
 - The IP is `$request->ip()`. Behind a load balancer or CDN, [trust your proxies](https://laravel.com/docs/requests#configuring-trusted-proxies), or every request will look like it comes from them.
 - Verification statuses: `Verified`, `Spoofed`, `Unverifiable` (no published method), `Unknown` (method exists but couldn't be applied) and `NotABot`, in the `Ruvelo\Device\Bots\VerificationStatus` enum.
@@ -533,6 +536,14 @@ $panel->widgets([InsightsWidget::class]);
 ```
 
 It shows humans, bots, AI bots and search engines over the last 7 days, each with a daily sparkline. Extend it and set `protected int $days = 30;` for another range.
+
+**Translations.** The Pulse card's text goes through Laravel's translator, under `device::pulse`. Publish the English file and add your locale beside it:
+
+```
+php artisan vendor:publish --tag=device-lang
+```
+
+That copies it to `lang/vendor/device/en/pulse.php`; add `fr/pulse.php` (or any locale) next to it. `device:report` and `device:analyze` stay in English.
 
 ## For developers
 
@@ -757,7 +768,7 @@ php artisan vendor:publish --tag=device-config
 | `blade_directives` | `true` | Register `@mobile` and friends |
 | `request_macro` | `true` | Register `$request->device()` and `$request->bot()` |
 | `bots.verification.ranges_path` | `null` (`DEVICE_BOT_RANGES_PATH`) | Where `device:sync-bot-ranges` stores the ranges; `storage/app/device-bot-ranges.php` when null |
-| `bots.verification.dns` | `false` (`DEVICE_BOT_DNS`) | Also verify by reverse + forward DNS. Lookups block, so they are cached |
+| `bots.verification.dns` | `false` (`DEVICE_BOT_DNS`) | Also verify by reverse + forward DNS. Lookups block for as long as the system resolver waits, so they are cached; see [Verifying bots](#verifying-bots) |
 | `bots.verification.dns_cache_store` | `null` | Cache store for DNS answers; the default store when null |
 | `bots.verification.dns_cache_ttl` | one day | How long DNS answers are cached |
 | `bots.verification.timeout` | `15` | Seconds per file when syncing ranges |

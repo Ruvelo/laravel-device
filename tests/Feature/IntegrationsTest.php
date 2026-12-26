@@ -6,10 +6,12 @@ namespace Ruvelo\Device\Tests\Feature;
 
 use Filament\Support\SupportServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
+use Illuminate\Support\ServiceProvider;
 use Laravel\Pulse\PulseServiceProvider;
 use Livewire\Livewire;
 use Livewire\LivewireServiceProvider;
 use Ruvelo\Device\DeviceServiceProvider;
+use Ruvelo\Device\ExtrasServiceProvider;
 use Ruvelo\Device\Insights\Insights;
 use Ruvelo\Device\Integrations\Filament\InsightsWidget;
 use Ruvelo\Device\Integrations\Pulse\InsightsCard;
@@ -77,6 +79,46 @@ final class IntegrationsTest extends TestCase
         $this->app->forgetInstance(Insights::class);
 
         Livewire::test(InsightsCard::class)->assertSee('Insights are off');
+    }
+
+    public function test_the_pulse_card_can_be_translated(): void
+    {
+        if (! class_exists(PulseServiceProvider::class)) {
+            $this->markTestSkipped('laravel/pulse is not installed.');
+        }
+
+        app(Insights::class)->count('human', 12);
+        app(Insights::class)->count('bot:search:verified', 3);
+        app('translator')->addLines([
+            'pulse.title' => 'Visiteurs',
+            'pulse.details' => ':count dernier jour|:count derniers jours',
+            'pulse.humans' => 'Humains',
+            'pulse.categories.search' => 'Moteur de recherche',
+            'pulse.verified' => ':label (vérifié)',
+        ], 'fr', 'device');
+        app()->setLocale('fr');
+
+        Livewire::test(InsightsCard::class)
+            ->assertSee('Visiteurs')
+            ->assertSee('1 dernier jour')
+            ->assertSee('Humains')
+            ->assertSee('Moteur de recherche (vérifié)')
+            ->assertDontSee('Visitors');
+    }
+
+    public function test_the_pulse_card_labels_match_insights_in_english(): void
+    {
+        foreach (['human', 'unknown', 'bot:search', 'bot:ai-crawler:verified', 'bot:social:unverified', 'bot:other:odd', 'something-else'] as $bucket) {
+            $this->assertSame(Insights::label($bucket), InsightsCard::label($bucket), $bucket);
+        }
+    }
+
+    public function test_the_translations_can_be_published(): void
+    {
+        $paths = ServiceProvider::pathsToPublish(ExtrasServiceProvider::class, 'device-lang');
+
+        $this->assertCount(1, $paths);
+        $this->assertFileExists(array_key_first($paths).'/en/pulse.php');
     }
 
     public function test_the_filament_widget_renders_the_counters(): void

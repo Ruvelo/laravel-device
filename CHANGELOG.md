@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
+### Added
+
+- **Translations** for the Pulse card: its title, period, totals, headings and row labels go through `device::pulse`; `php artisan vendor:publish --tag=device-lang` to translate them. English is unchanged.
+
+### Changed
+
+- The Blade directives (`@mobile`, `@bot`, `@device`, `@detectIpad`…) are registered when Blade is first resolved, not at boot, so requests and jobs that render no view don't load the Blade compiler for them. Nothing changes in views.
+- The README, the config file and `SystemDnsResolver` now say that DNS verification (off by default) has no timeout of its own: lookups wait as long as the system resolver, so a slow DNS server can hold a request for several seconds per uncached IP. They say how to bound it (a local caching resolver, `options timeout:1 attempts:1`, or your own `DnsResolver`). Answers, misses included, are still cached for a day.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added
@@ -124,7 +135,8 @@ First release.
 - `InvalidDeviceType` and `UnknownMethod` exceptions, both implementing `DeviceException`.
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 
-[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-device/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Ruvelo/laravel-device/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Ruvelo/laravel-device/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/Ruvelo/laravel-device/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-device/compare/v1.2.0...v1.2.1

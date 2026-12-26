@@ -94,6 +94,7 @@ final class ExtrasServiceProvider extends ServiceProvider
         }
 
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'device');
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'device');
 
         if ($this->app->runningInConsole()) {
             $this->commands([ReportCommand::class, UpdateBotListCommand::class, MigrateCommand::class, ExplainCommand::class, AnalyzeCommand::class]);
@@ -101,6 +102,10 @@ final class ExtrasServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../database/migrations/create_device_insights_table.php.stub' => $this->app->databasePath('migrations/'.date('Y_m_d_His').'_create_device_insights_table.php'),
             ], 'device-migrations');
+
+            $this->publishes([
+                __DIR__.'/../lang' => $this->app->langPath('vendor/device'),
+            ], 'device-lang');
         }
 
         // Only with laravel/pulse installed, and once Livewire is in use (as Pulse

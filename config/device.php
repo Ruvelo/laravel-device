@@ -154,7 +154,9 @@ return [
     | ranges_path, and, only when "dns" is on, reverse + forward DNS. Nothing
     | touches the network during a request unless "dns" is on; DNS answers
     | are cached in dns_cache_store (null: the default store) for
-    | dns_cache_ttl seconds. The IP is $request->ip(), so set up trusted
+    | dns_cache_ttl seconds. Lookups wait as long as the system resolver
+    | does (no timeout of their own): see the README before turning DNS on.
+    | The IP is $request->ip(), so set up trusted
     | proxies if you're behind a load balancer or CDN.
     |
     */
